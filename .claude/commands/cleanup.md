@@ -1,4 +1,4 @@
-Cleanup an ephemeral zaino deployment.
+Cleanup an ephemeral deployment.
 
 Given a namespace name (or enough context to derive it), run:
 

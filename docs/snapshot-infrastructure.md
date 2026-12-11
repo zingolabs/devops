@@ -1,6 +1,6 @@
 # Snapshot Infrastructure
 
-This document describes the architecture for creating and distributing chain state snapshots for Zebra and Zaino.
+This document describes the architecture for creating and distributing chain state snapshots for Zebra.
 
 ## Purpose
 
@@ -19,12 +19,12 @@ Syncing Zcash blockchain data takes time - days for mainnet. This infrastructure
 │   ┌───────────────────────────────────────────────────────────────────┐    │
 │   │                        Kubernetes (k3s)                           │    │
 │   │                                                                   │    │
-│   │    ┌─────────┐  ┌─────────┐  ┌─────────┐  ┌─────────┐            │    │
-│   │    │ Zebra   │  │ Zebra   │  │ Zaino   │  │ Zaino   │            │    │
-│   │    │ Mainnet │  │ Testnet │  │ Mainnet │  │ Testnet │            │    │
-│   │    └────┬────┘  └────┬────┘  └────┬────┘  └────┬────┘            │    │
-│   │         │            │            │            │                  │    │
-│   │         └────────────┴─────┬──────┴────────────┘                  │    │
+│   │                 ┌─────────┐  ┌─────────┐                          │    │
+│   │                 │ Zebra   │  │ Zebra   │                          │    │
+│   │                 │ Mainnet │  │ Testnet │                          │    │
+│   │                 └────┬────┘  └────┬────┘                          │    │
+│   │                      │            │                               │    │
+│   │                      └─────┬──────┘                               │    │
 │   │                            │                                      │    │
 │   │                     ┌──────▼──────┐                               │    │
 │   │                     │   TopoLVM   │  ← Kubernetes CSI driver      │    │
@@ -59,7 +59,6 @@ Syncing Zcash blockchain data takes time - days for mainnet. This infrastructure
 │   snapshots.zingolabs.org/                                                 │
 │   ├── manifest.json                                                        │
 │   ├── zebra/mainnet/zebra-mainnet-2860000.tar.zst                         │
-│   ├── zaino/mainnet/zaino-mainnet-v0.9.0-2860000.tar.zst                  │
 │   └── ...                                                                  │
 │                                                                             │
 └─────────────────────────────────────────────────────────────────────────────┘
@@ -155,11 +154,10 @@ Total downtime: seconds (just the quiesce/resume). Compression and upload happen
   "updated": "2026-03-14T12:00:00Z",
   "public_key": "RWTxxxxxx...",
   "snapshots": {
-    "zaino": {
+    "zebra": {
       "mainnet": {
-        "latest": "zaino-mainnet-v0.9.0-2860000.tar.zst",
+        "latest": "zebra-mainnet-2860000.tar.zst",
         "height": 2860000,
-        "zaino_version": "0.9.0",
         "size_bytes": 89000000000,
         "sha256": "..."
       }
@@ -173,10 +171,10 @@ Total downtime: seconds (just the quiesce/resume). Compression and upload happen
 Users verify snapshots before use:
 
 ```bash
-curl -O https://snapshots.zingolabs.org/zaino/mainnet/zaino-mainnet-v0.9.0-2860000.tar.zst
-curl -O https://snapshots.zingolabs.org/zaino/mainnet/zaino-mainnet-v0.9.0-2860000.tar.zst.minisig
+curl -O https://snapshots.zingolabs.org/zebra/mainnet/zebra-mainnet-2860000.tar.zst
+curl -O https://snapshots.zingolabs.org/zebra/mainnet/zebra-mainnet-2860000.tar.zst.minisig
 
-minisign -V -p zingolabs.pub -m zaino-mainnet-v0.9.0-2860000.tar.zst
+minisign -V -p zingolabs.pub -m zebra-mainnet-2860000.tar.zst
 ```
 
 ## Replicating This Setup

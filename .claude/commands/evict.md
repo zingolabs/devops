@@ -1,6 +1,6 @@
 Scout stale ephemeral deployments and evict them to reclaim LVM thin pool storage.
 
-Each ephemeral mainnet deploy consumes ~450Gi (350Gi zebra + 100Gi zaino), testnet ~120Gi.
+Each ephemeral mainnet deploy claims up to 350Gi (zebra), testnet 50Gi.
 The LVM thin pool has finite capacity and old deployments cause new ones to get stuck in Pending.
 
 ## Steps
@@ -45,7 +45,7 @@ Present a table to the user sorted by age (oldest first), showing:
 - Network (mainnet/testnet)
 - Ref label (what was deployed)
 - Pod status (Running/Pending/CrashLoop/None)
-- Estimated storage (450Gi mainnet, 120Gi testnet, 100Gi tryout)
+- Estimated storage (350Gi mainnet, 50Gi testnet; older deployments may hold more — check PVCs)
 
 Recommend eviction candidates based on:
 - **Oldest first** — deployments older than 7 days are strong candidates

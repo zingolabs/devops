@@ -55,16 +55,16 @@ Implement in main thread
 ## Current Project Context
 
 - **Repo**: zingolabs/devops (GitOps for Zcash infrastructure)
-- **Stack**: k3s, ArgoCD, TopoLVM, Kanister, zcash-stack (Zebra + Zaino)
+- **Stack**: k3s, ArgoCD, TopoLVM, Kanister, zcash-stack (Zebra)
 - **Goal**: Snapshot infrastructure for golden deploys → ephemeral test instances
 - **Pattern**: GitOps with app-of-apps (evolving)
 
 ## Slash Commands
 
-- `/deploy <ref>` — deploy a zaino instance (resolves ref, derives namespace, constructs argo submit)
+- `/deploy <ref>` — deploy an ephemeral zebra instance (resolves ref, derives namespace, constructs argo submit)
 - `/cleanup <ns>` — tear down an ephemeral deployment
 - `/evict` — scout stale ephemeral deployments and reclaim LVM thin pool storage
-- `/update-golden` — upgrade golden deployments to latest compatible zaino/zebra releases
+- `/update-golden` — upgrade golden deployments to latest compatible zebra release
 
 Full deploy-ephemeral reference (params, naming, caveats): `.claude/deploy-ephemeral-reference.md`
 

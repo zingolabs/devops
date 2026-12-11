@@ -1,5 +1,5 @@
 # zcash-devtool for the cluster wallet workflows: the CLI plus socat, which the
-# workflows use to forward a local port to the zaino service.
+# workflows use to forward a local port to the indexer service.
 FROM rust:1.90-bookworm AS build
 ARG DEVTOOL_REF=5a26ee85
 RUN apt-get update && apt-get install -y --no-install-recommends clang libclang-dev protobuf-compiler \

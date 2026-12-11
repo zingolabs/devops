@@ -19,7 +19,7 @@ then `grpc_pass` (h2c) to the backend. The backend stays no-tls and untouched.
 
 ```
 wallet ──TLS/h2──▶ Funnel :443 (passthrough) ─▶ nginx :8443 (TLS term, h2)
-                                                    └─h2c─▶ backend:8137 (zaino)
+                                                    └─h2c─▶ backend:<port>
 ```
 
 Three containers: `tailscale` (containerboot + serve config), `certfetch`
@@ -40,21 +40,18 @@ same Tailscale node name.
 ```sh
 helm upgrade --install my-funnel platform/grpc-funnel/chart \
   --namespace my-ns \
-  --set hostname=zaino-rc6 \
+  --set hostname=my-funnel \
   --set tailnet=vaquita-altair.ts.net \
-  --set backend=zaino.my-ns.svc.cluster.local:8137 \
+  --set backend=my-svc.my-ns.svc.cluster.local:8137 \
   --set-string authkey.value=tskey-auth-xxxx   # or --set authkey.existingSecret=...
 ```
 
 Public URL: `https://<hostname>.<tailnet>:443` (standard gRPC). Verify:
 
 ```sh
-grpcurl zaino-rc6.vaquita-altair.ts.net:443 \
+grpcurl my-funnel.vaquita-altair.ts.net:443 \
   cash.z.wallet.sdk.rpc.CompactTxStreamer/GetLightdInfo
 ```
-
-Normally you don't call this directly — `deploy-ephemeral` drives it via
-`expose-public: true`, which mints the authkey and installs this chart.
 
 ## Values
 

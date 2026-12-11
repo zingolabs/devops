@@ -1,6 +1,6 @@
 # ztest-ci
 
-CI runs zaino's live suite on `ubuntu-latest`, joins the tailnet as `tag:ztest-runner`, and
+CI runs the ztest live suite on `ubuntu-latest`, joins the tailnet as `tag:ztest-runner`, and
 reaches the API server through the operator's proxy. **No kube credential exists in GitHub** —
 the runner authenticates as its tailnet identity, and the grant in
 [`machines/tailscale/policy.hujson`](https://github.com/zingolabs/machines) maps it to the
