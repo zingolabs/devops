@@ -10,7 +10,7 @@ data:
     {
       "uid": "crash-report",
       "title": "Crash Report",
-      "tags": ["zaino", "zebra", "zcash", "ops"],
+      "tags": ["zebra", "zcash", "ops"],
       "timezone": "browser",
       "schemaVersion": 39,
       "version": 1,
@@ -22,7 +22,7 @@ data:
             "label": "Namespace",
             "type": "query",
             "datasource": { "type": "prometheus", "uid": "prometheus" },
-            "query": "label_values(kube_pod_container_status_restarts_total{container=~\"zaino|zebra\"}, namespace)",
+            "query": "label_values(kube_pod_container_status_restarts_total{container=\"zebra\"}, namespace)",
             "refresh": 2,
             "includeAll": true,
             "multi": true,
@@ -36,7 +36,7 @@ data:
           {
             "datasource": { "type": "prometheus", "uid": "prometheus" },
             "enable": true,
-            "expr": "increase(kube_pod_container_status_restarts_total{container=~\"zaino|zebra\", namespace=~\"$namespace\"}[2m]) > 0",
+            "expr": "increase(kube_pod_container_status_restarts_total{container=\"zebra\", namespace=~\"$namespace\"}[2m]) > 0",
             "name": "Container Restart",
             "iconColor": "red",
             "titleFormat": "Restart: {{namespace}} / {{container}}"
@@ -66,7 +66,7 @@ data:
           "options": { "graphMode": "none", "textMode": "value" },
           "targets": [
             {
-              "expr": "count(kube_pod_container_status_waiting_reason{container=~\"zaino|zebra\", namespace=~\"$namespace\", reason=\"CrashLoopBackOff\"} == 1) or vector(0)",
+              "expr": "count(kube_pod_container_status_waiting_reason{container=\"zebra\", namespace=~\"$namespace\", reason=\"CrashLoopBackOff\"} == 1) or vector(0)",
               "legendFormat": "crash loops",
               "refId": "A"
             }
@@ -88,7 +88,7 @@ data:
           "options": { "graphMode": "none", "textMode": "value" },
           "targets": [
             {
-              "expr": "count(kube_pod_container_status_last_terminated_reason{container=~\"zaino|zebra\", namespace=~\"$namespace\", reason=\"OOMKilled\"} == 1) or vector(0)",
+              "expr": "count(kube_pod_container_status_last_terminated_reason{container=\"zebra\", namespace=~\"$namespace\", reason=\"OOMKilled\"} == 1) or vector(0)",
               "legendFormat": "oom",
               "refId": "A"
             }
@@ -110,7 +110,7 @@ data:
           "options": { "graphMode": "none", "textMode": "value" },
           "targets": [
             {
-              "expr": "count(kube_pod_container_status_last_terminated_reason{container=~\"zaino|zebra\", namespace=~\"$namespace\", reason=\"Error\"} == 1) or vector(0)",
+              "expr": "count(kube_pod_container_status_last_terminated_reason{container=\"zebra\", namespace=~\"$namespace\", reason=\"Error\"} == 1) or vector(0)",
               "legendFormat": "errors",
               "refId": "A"
             }
@@ -132,7 +132,7 @@ data:
           "options": { "graphMode": "area", "textMode": "value" },
           "targets": [
             {
-              "expr": "sum(kube_pod_container_status_restarts_total{container=~\"zaino|zebra\", namespace=~\"$namespace\"}) or vector(0)",
+              "expr": "sum(kube_pod_container_status_restarts_total{container=\"zebra\", namespace=~\"$namespace\"}) or vector(0)",
               "legendFormat": "restarts",
               "refId": "A"
             }
@@ -141,7 +141,7 @@ data:
         {
           "id": 5,
           "title": "Fleet Status",
-          "description": "All zaino/zebra pods with restart counts and last termination reason",
+          "description": "All zebra pods with restart counts and last termination reason",
           "type": "table",
           "gridPos": { "h": 8, "w": 24, "x": 0, "y": 4 },
           "datasource": { "type": "prometheus", "uid": "prometheus" },
@@ -204,21 +204,21 @@ data:
           },
           "targets": [
             {
-              "expr": "label_join(kube_pod_container_status_restarts_total{container=~\"zaino|zebra\", namespace=~\"$namespace\"}, \"key\", \"/\", \"namespace\", \"pod\", \"container\")",
+              "expr": "label_join(kube_pod_container_status_restarts_total{container=\"zebra\", namespace=~\"$namespace\"}, \"key\", \"/\", \"namespace\", \"pod\", \"container\")",
               "legendFormat": "",
               "refId": "A",
               "instant": true,
               "format": "table"
             },
             {
-              "expr": "label_join(kube_pod_container_status_last_terminated_reason{container=~\"zaino|zebra\", namespace=~\"$namespace\"} == 1, \"key\", \"/\", \"namespace\", \"pod\", \"container\")",
+              "expr": "label_join(kube_pod_container_status_last_terminated_reason{container=\"zebra\", namespace=~\"$namespace\"} == 1, \"key\", \"/\", \"namespace\", \"pod\", \"container\")",
               "legendFormat": "",
               "refId": "B",
               "instant": true,
               "format": "table"
             },
             {
-              "expr": "label_join(kube_pod_container_status_last_terminated_exitcode{container=~\"zaino|zebra\", namespace=~\"$namespace\"}, \"key\", \"/\", \"namespace\", \"pod\", \"container\")",
+              "expr": "label_join(kube_pod_container_status_last_terminated_exitcode{container=\"zebra\", namespace=~\"$namespace\"}, \"key\", \"/\", \"namespace\", \"pod\", \"container\")",
               "legendFormat": "",
               "refId": "C",
               "instant": true,
@@ -310,7 +310,7 @@ data:
           },
           "targets": [
             {
-              "expr": "kube_pod_container_status_restarts_total{container=~\"zaino|zebra\", namespace=~\"$namespace\"}",
+              "expr": "kube_pod_container_status_restarts_total{container=\"zebra\", namespace=~\"$namespace\"}",
               "legendFormat": "{{namespace}} / {{container}}",
               "refId": "A"
             }
@@ -352,7 +352,7 @@ data:
           },
           "targets": [
             {
-              "expr": "container_memory_working_set_bytes{container=~\"zaino|zebra\", namespace=~\"$namespace\"} / on(namespace, pod, container) group_left() kube_pod_container_resource_limits{container=~\"zaino|zebra\", namespace=~\"$namespace\", resource=\"memory\"}",
+              "expr": "container_memory_working_set_bytes{container=\"zebra\", namespace=~\"$namespace\"} / on(namespace, pod, container) group_left() kube_pod_container_resource_limits{container=\"zebra\", namespace=~\"$namespace\", resource=\"memory\"}",
               "legendFormat": "{{namespace}} / {{container}}",
               "refId": "A"
             }
@@ -408,7 +408,7 @@ data:
           "targets": [
             {
               "datasource": { "type": "loki", "uid": "loki" },
-              "expr": "{namespace=~\"$namespace\", app=~\"zaino|zebra\"} |~ \"(?i)assertion.*failed|panic|fatal|SIGSEGV|signal.*abort|OOMKilled|out of memory|mdb_|cannot allocate\"",
+              "expr": "{namespace=~\"$namespace\", app=\"zebra\"} |~ \"(?i)assertion.*failed|panic|fatal|SIGSEGV|signal.*abort|OOMKilled|out of memory|mdb_|cannot allocate\"",
               "queryType": "range",
               "refId": "A"
             }
@@ -492,7 +492,7 @@ data:
           "targets": [
             {
               "datasource": { "type": "loki", "uid": "loki" },
-              "expr": "{namespace=~\"$namespace\", app=~\"zaino|zebra\"} | json | level = `WARN`",
+              "expr": "{namespace=~\"$namespace\", app=\"zebra\"} | json | level = `WARN`",
               "queryType": "range",
               "refId": "A"
             }
