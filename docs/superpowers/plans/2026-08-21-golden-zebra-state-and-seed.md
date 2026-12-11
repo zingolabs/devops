@@ -2,13 +2,11 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Stand up a dedicated mainnet `golden-zebra-state` zebra whose RocksDB cache lives on a hostPath on tekau's root disk, seeded once from the live `golden-mainnet` snapshot, so state-mode zainos (Plan 3) can read it live.
+**Goal:** Stand up a dedicated mainnet `golden-zebra-state` zebra whose RocksDB cache lives on a hostPath on tekau's root disk, seeded once from the live `golden-mainnet` snapshot, so state-mode readers can read it live.
 
 **Architecture:** Two GitOps manifests (an ArgoCD def + its values) create a *zebra-only* zcash-stack release with the Plan-1 chart hooks (`zebra.volumes.data.hostPath`, `zebra.nodeSelector`). A one-time Argo `WorkflowTemplate` populates the hostPath from a fresh crash-consistent VolumeSnapshot of `zebra-data-zebra-0` (RocksDB recovers from crash-consistent snapshots — the existing ephemeral flow relies on the same property). **Ordering is load-bearing: seed the hostPath BEFORE the app goes live, or zebra starts on an empty dir and syncs from genesis.**
 
 **Tech Stack:** ArgoCD ApplicationSet (git generator), Helm (zcash-stack chart on `main`, 0.0.23), Argo Workflows, topolvm CSI snapshots.
-
-**Spec:** `docs/superpowers/specs/2026-08-18-state-mode-zaino-shared-cache-design.md` (§4.1, §4.2). This is Plan 2 of 3.
 
 ---
 
@@ -49,7 +47,7 @@ Expected: on `feat/golden-zebra-state`. (Do not commit to `dev`/`main` directly;
 Create `clusters/production/values/golden-zebra-state.yaml`:
 ```yaml
 # Mainnet zebra whose state cache lives on a hostPath (tekau root disk),
-# read live by state-mode zainos. Zebra only — no zaino/lightwalletd/zcashd.
+# read live by state-mode readers. Zebra only.
 ingress:
   enabled: false
 
@@ -74,8 +72,6 @@ zebra:
   limits:
     memory: 24Gi
 
-zaino:
-  enabled: false
 lightwalletd:
   enabled: false
 zcashd:
@@ -109,12 +105,12 @@ helm template golden-zebra-state /home/chona/zingo/zingolabs/zcash-stack/charts/
   > /tmp/gzs-render.yaml 2>&1
 echo "StatefulSets:"; grep -c "kind: StatefulSet" /tmp/gzs-render.yaml
 echo "checks:"; grep -E "image: zfnd/zebra:6.3.0|path: /srv/zebra-state-cache-mainnet|kubernetes.io/hostname: tekau|volumeClaimTemplates:|containerPort: 8232" /tmp/gzs-render.yaml
-echo "no zaino/lwd:"; grep -cE "name: zaino$|name: lightwalletd$" /tmp/gzs-render.yaml
+echo "no lwd:"; grep -cE "name: lightwalletd$" /tmp/gzs-render.yaml
 ```
 Expected:
 - `StatefulSets:` → `1` (zebra only).
 - checks → `image: zfnd/zebra:6.3.0`, `path: /srv/zebra-state-cache-mainnet`, `kubernetes.io/hostname: tekau`, `containerPort: 8232` all present; **`volumeClaimTemplates:` ABSENT** (hostPath omits it).
-- `no zaino/lwd:` → `0`.
+- `no lwd:` → `0`.
 
 - [ ] **Step 4: Clean up and commit**
 
@@ -365,12 +361,12 @@ kubectl -n golden-zebra-state exec zebra-0 --context zingo-infra -- \
 ```
 Expected: JSON with `"blocks"` near mainnet tip.
 
-- [ ] **Step 6: Record the RPC service DNS for Plan 3**
+- [ ] **Step 6: Record the RPC service DNS**
 
 ```bash
 kubectl -n golden-zebra-state get svc --context zingo-infra -o custom-columns=NAME:.metadata.name,PORTS:.spec.ports[*].port
 ```
-Expected: note the zebra service name; the state-mode zaino (Plan 3) will point `rpcService` at `<svc>.golden-zebra-state.svc` and `rpcPort=8232`. (The chart's headless service is `zebra-service`; confirm whether a plain `zebra` ClusterIP also exists, as in golden-mainnet.)
+Expected: note the zebra service name; state-mode readers will point at `<svc>.golden-zebra-state.svc` port `8232`. (The chart's headless service is `zebra-service`; confirm whether a plain `zebra` ClusterIP also exists, as in golden-mainnet.)
 
 ---
 

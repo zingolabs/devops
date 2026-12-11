@@ -1,40 +1,34 @@
 # Wallet full-sync check: restore a real mainnet wallet from its seed and sync
-# it genesis->tip through the zaino under test, proving the whole indexing and
+# it genesis->tip through the indexer under test, proving the whole indexing and
 # serving path — block streaming across every pool, the finalised/non-finalised
 # seam, treestate at the tip, and note detection. The seed wallet holds a small
 # shielded balance, so a non-zero balance after sync is the correctness signal:
 # it means the actions were served with correct commitment-tree sizes end to end
 # (a broken tree size livelocks the wallet at the seam instead).
 #
-# Self-contained: it targets any zaino by service DNS, so it works against an
-# ephemeral rc namespace, a golden deploy, or anything else serving the
-# lightwalletd interface.
+# Self-contained: it targets any indexer by service DNS, so it works against
+# anything serving the lightwalletd interface.
 #
 # The wallet comes from a SealedSecret in the wallet-fixtures namespace (mnemonic
 # + birthday), so no wallet state is required up front. Every run restores the
 # wallet from its seed and syncs it from the birthday: the wallet DB lives in an
-# emptyDir, because the wallet runs on whichever node the target zaino runs on
+# emptyDir, because the wallet runs on whichever node the target indexer runs on
 # and a node-local volume cannot follow it there.
 #
-# Colocation: the Job carries a required pod affinity to the target's zaino pod
-# (label `app=zaino` in the namespace named by the service's second DNS label),
-# so the wallet always schedules onto that pod's node. Across nodes the wallet's
-# block stream crosses the inter-node link, which measured ~0.3 MB/s against
-# sub-second on the same node, and the sync then times the network, not zaino.
+# Colocation: the Job carries a required pod affinity to the target's indexer pod
+# (label `app=<indexer-app>` in the namespace named by the service's second DNS
+# label), so the wallet always schedules onto that pod's node. Across nodes the
+# wallet's block stream crosses the inter-node link, which measured ~0.3 MB/s
+# against sub-second on the same node, and the sync then times the network, not
+# the indexer.
 #
 # Usage:
 #   argo submit --from workflowtemplate/wallet-sync -n argo \
-#     -p zaino-service=zaino.rc1-state-c9d25de.svc.cluster.local
-#
-# Timing: a sync from the birthday took 7 min against a colocated zaino
-# (light-wallet-local, 2026-10-14), and 70 min for the same wallet across nodes.
+#     -p indexer-service=<svc>.<ns>.svc.cluster.local \
+#     -p indexer-port=<port> -p indexer-app=<pod app label>
 #
 # The wallet image is built from images/zcash-devtool/ (Dockerfile plus a
-# one-off buildkit Job that pushes it to the in-cluster registry). Unlike the wallet-payment header's #1537 note, no raised
-# `[service] timeout` is required against the ports-architecture lightserve
-# stack: it does not enforce the old 120s per-stream cap (verified — both a
-# full sync and a payment round trip ran for many minutes against a zaino with
-# the default `[service] timeout = 30`).
+# one-off buildkit Job that pushes it to the in-cluster registry).
 apiVersion: argoproj.io/v1alpha1
 kind: WorkflowTemplate
 metadata:
@@ -48,10 +42,10 @@ spec:
   serviceAccountName: snapshot-workflow
   arguments:
     parameters:
-      - name: zaino-service
-        value: "zaino.rc1-state-c9d25de.svc.cluster.local"
-      - name: zaino-port
-        value: "8137"
+      # Required at submit (no defaults): target Service FQDN, gRPC port, pod `app` label
+      - name: indexer-service
+      - name: indexer-port
+      - name: indexer-app
       - name: wallet-image
         value: "zot.zot.svc.cluster.local:5000/wallet/zcash-devtool:5a26ee85"
       - name: wallet-namespace
@@ -94,8 +88,8 @@ spec:
               spec:
                 restartPolicy: Never
                 automountServiceAccountToken: false
-                # Run on the target zaino's node. The namespace is the second
-                # label of the service DNS name (zaino.<ns>.svc.cluster.local).
+                # Run on the target indexer's node. The namespace is the second
+                # label of the service DNS name (<svc>.<ns>.svc.cluster.local).
                 # Required, not preferred: a wallet that lands elsewhere measures
                 # the inter-node link, so it is better left Pending.
                 affinity:
@@ -103,10 +97,10 @@ spec:
                     requiredDuringSchedulingIgnoredDuringExecution:
                       - topologyKey: kubernetes.io/hostname
                         namespaces:
-                          - "{{=sprig.splitList('.', workflow.parameters['zaino-service'])[1]}}"
+                          - "{{=sprig.splitList('.', workflow.parameters['indexer-service'])[1]}}"
                         labelSelector:
                           matchLabels:
-                            app: zaino
+                            app: "{{workflow.parameters.indexer-app}}"
                 containers:
                   - name: wallet
                     image: {{workflow.parameters.wallet-image}}
@@ -116,7 +110,7 @@ spec:
                         # /bin/sh here is dash: no pipefail.
                         set -u
                         W=/data/wallet
-                        SRV=127.0.0.1:{{workflow.parameters.zaino-port}}
+                        SRV=127.0.0.1:{{workflow.parameters.indexer-port}}
                         # Trailing dot: resolve the Service as an absolute name.
                         # Without it, ndots:5 sends this 5-dot name through the
                         # pod's search list first, and on nodes whose resolv.conf
@@ -124,9 +118,9 @@ spec:
                         # which CoreDNS forwards upstream. An upstream that
                         # answers every query (wildcard/hijack) then points this
                         # at a stranger's IP.
-                        TARGET={{workflow.parameters.zaino-service}}.:{{workflow.parameters.zaino-port}}
+                        TARGET={{workflow.parameters.indexer-service}}.:{{workflow.parameters.indexer-port}}
 
-                        socat TCP-LISTEN:{{workflow.parameters.zaino-port}},bind=127.0.0.1,fork,reuseaddr \
+                        socat TCP-LISTEN:{{workflow.parameters.indexer-port}},bind=127.0.0.1,fork,reuseaddr \
                               "TCP:$TARGET" &
                         sleep 2
                         echo "WALLET_SYNC target=$TARGET"

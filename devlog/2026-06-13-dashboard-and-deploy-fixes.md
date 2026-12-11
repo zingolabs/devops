@@ -1,17 +1,8 @@
-# 2026-06-13 — Dashboard panels, deploy fixes, workflow back-compat
+# 2026-06-13 — Grafana domain, deploy fixes, workflow back-compat
 
 ## Grafana domain config
 
 Grafana share links were prepending `localhost`. Added `grafana.ini.server.domain` and `root_url` in kube-prometheus-stack values pointing to the Tailscale hostname (`monitoring-kube-prometheus-stack-grafana.vaquita-altair.ts.net`).
-
-## Sync throughput dashboard panels
-
-Added a "Sync Throughput" row to the Zaino Sync dashboard with three panels:
-- Transactions/sec (`rate(zaino_sync_transactions_total[5m])`)
-- Shielded Actions/sec (Sapling + Orchard as separate series)
-- Combined Shielded Throughput (sum of both pools)
-
-These use the new metrics from PR#1242.
 
 ## Cluster cleanup
 
@@ -27,6 +18,6 @@ PR#1238 uses an older Dockerfile with `ARG NO_TLS=true` instead of `ARG CARGO_FE
 
 ## Force-build flag
 
-Added `force-build` parameter to both `build-zaino` and `deploy-ephemeral` workflows. When `true`, the `check-image` step skips the Docker Hub cache check, forcing a rebuild. Needed when pushing same tag with different build args (e.g. fixing feature flags).
+Added `force-build` parameter to the build and `deploy-ephemeral` workflows. When `true`, the `check-image` step skips the Docker Hub cache check, forcing a rebuild. Needed when pushing same tag with different build args (e.g. fixing feature flags).
 
 Learned: `imagePullPolicy: IfNotPresent` means nodes cache images by tag. After force-rebuilding and pushing the same tag, pods need `imagePullPolicy: Always` or a tag change to pick up the new image.

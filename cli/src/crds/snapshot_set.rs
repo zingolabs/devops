@@ -23,9 +23,6 @@ pub struct SnapshotSetSpec {
     /// Zebra component snapshot
     pub zebra: ComponentSnapshot,
 
-    /// Zaino component snapshot
-    pub zaino: ComponentSnapshot,
-
     /// User-defined tags (e.g., "golden", "milestone")
     #[serde(default)]
     pub tags: Vec<String>,

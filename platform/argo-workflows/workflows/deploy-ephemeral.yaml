@@ -1,31 +1,23 @@
 # Ephemeral Deploy Workflow
-# Creates an isolated zaino+zebra test deployment from golden snapshots.
-# Optionally builds zaino from a git ref if no pre-built image exists.
+# Creates an isolated zebra test deployment from the golden snapshot.
+# Optionally builds zebra from a git ref if no pre-built image exists.
 #
 # Usage:
-#   # From a pre-built tag:
+#   # Chart-default zebra version:
 #   argo submit --from workflowtemplate/deploy-ephemeral -n argo \
-#     -p namespace=test-rc1 -p zaino-tag=0.4.0-rc.2-no-tls
+#     -p namespace=zebra-test
 #
-#   # From a git ref (builds if needed):
+#   # From a published tag:
 #   argo submit --from workflowtemplate/deploy-ephemeral -n argo \
-#     -p namespace=bisect-1112 -p ref=760c1ca5
-#   # With a zebra built from a git ref of any zebra repo (build-zebra):
+#     -p namespace=zebra-453 -p zebra-tag=4.5.3
+#
+#   # From a git ref of any zebra repo (build-zebra):
 #   argo submit --from workflowtemplate/deploy-ephemeral -n argo \
-#     -p namespace=zebra-642-rc -p ref=dev -p zebra-ref=v6.4.2
+#     -p namespace=zebra-642 -p zebra-ref=v6.4.2
 #   argo submit --from workflowtemplate/deploy-ephemeral -n argo \
-#     -p namespace=zebra-fork -p ref=dev \
+#     -p namespace=zebra-fork \
 #     -p zebra-repo=https://github.com/nachog00/zebra.git \
 #     -p zebra-ref=feat/compact-block-read-v6.3.0
-#
-#   # A zebra alone, no zaino — a validator to bench against:
-#   argo submit --from workflowtemplate/deploy-ephemeral -n argo \
-#     -p namespace=zebra-642 -p zaino-enabled=false -p zebra-ref=v6.4.2
-#
-#   # With cached zaino + specific zebra version:
-#   argo submit --from workflowtemplate/deploy-ephemeral -n argo \
-#     -p namespace=test-cached -p zaino-tag=0.4.0-rc.2-no-tls \
-#     -p zebra-tag=4.5.3 -p use-zaino-cache=true
 #
 #   # Testnet:
 #   argo submit --from workflowtemplate/deploy-ephemeral -n argo \
@@ -45,15 +37,6 @@ spec:
         value: ""
       - name: network
         value: mainnet
-      # Provide either ref (builds image) or zaino-tag (uses existing image)
-      - name: ref
-        value: ""
-      - name: zaino-tag
-        value: ""
-      - name: cargo-features
-        value: "no_tls_with_prometheus"
-      - name: registry
-        value: zingodevops/zaino
       - name: zebra-tag
         value: ""
       # Build and run a zebra from a git ref instead of a published tag
@@ -66,87 +49,19 @@ spec:
         value: "default-release-binaries"
       - name: zebra-registry
         value: zingodevops/zebra
-      # "false" deploys the zebra alone (chart zaino.enabled=false): a validator
-      # to bench or to point another zaino at, with no index beside it.
-      - name: zaino-enabled
-        value: "true"
-      # Override auto-resolved snapshots (e.g. use pre-NU6.2 snapshot for older zaino)
+      # Override auto-resolved snapshot (e.g. a pre-NU snapshot for an older zebra)
       - name: zebra-snapshot
         value: ""
-      - name: zaino-snapshot
-        value: ""
-      - name: use-zaino-cache
-        value: "false"
-      # State mode: zaino-only, reads the shared golden-zebra-state cache (RO) +
-      # RPC-fallback to a healthy zebra. Requires a zaino ref that opens the cache read-only.
-      - name: state-mode
-        value: "false"
-      - name: state-backend
-        value: "direct"
-      - name: state-cache-hostpath
-        value: "/srv/zebra-state-cache-mainnet"
-      # RPC fallback → the SAME zebra whose cache we read (single source of truth,
-      # no cross-node tip skew). Override to zebra.golden-mainnet.svc for a fuller mempool.
-      - name: state-rpc-service
-        value: "zebra.golden-zebra-state.svc"
-      - name: state-rpc-port
-        value: "8232"
-      # RUST_LOG for state-mode zainos. Default `trace` (GLOBAL, not `zaino=trace`
-      # — that matches at :: boundaries and misses zaino_state/zaino_mempool_service,
-      # i.e. captures nothing sub-INFO). Global trace captures the diagnostics
-      # (FreezeReason, sync internals); Grafana filters trace when unwanted.
-      # Keep comma-free for helm --set.
-      - name: state-log-level
-        value: "trace"
-      - name: metrics
-        value: "true"
       - name: force-build
         value: "false"
       - name: release-name
-        value: zaino
-      - name: zaino-env
-        value: ""
-      - name: tailscale
-        value: "false"
-      # Public (non-tailnet) standard gRPC-over-TLS via Tailscale Funnel + nginx.
-      # See platform/grpc-funnel. Endpoint is UNAUTHENTICATED — use for time-boxed tests.
-      - name: expose-public
-        value: "false"
-      # DNS-1123 label; public URL becomes <public-hostname>.<tailnet>:443.
-      # Empty -> defaults to the namespace (keeps it unique + reap-able on cleanup).
-      - name: public-hostname
-        value: ""
-      - name: tailnet
-        value: "vaquita-altair.ts.net"
-      - name: authkey-expiry-seconds
-        value: "604800"
-      # Branch/tag of this repo to pull the grpc-funnel chart from. Defaults to
-      # main (the GitOps source of truth); override to test from a feature branch.
-      - name: chart-ref
-        value: "main"
+        value: zebra
 
   templates:
     - name: deploy
       steps:
         - - name: resolve-params
             template: resolve-params
-          - name: build-image
-            when: "'{{workflow.parameters.ref}}' != ''"
-            templateRef:
-              name: build-zaino
-              template: build
-            arguments:
-              parameters:
-                - name: ref
-                  value: "{{workflow.parameters.ref}}"
-                - name: cargo-features
-                  value: "{{workflow.parameters.cargo-features}}"
-                - name: registry
-                  value: "{{workflow.parameters.registry}}"
-                - name: tag
-                  value: ""
-                - name: force-build
-                  value: "{{workflow.parameters.force-build}}"
           - name: build-zebra
             when: "'{{workflow.parameters.zebra-ref}}' != ''"
             templateRef:
@@ -168,13 +83,8 @@ spec:
                   value: "{{workflow.parameters.force-build}}"
         - - name: create-namespace
             template: ensure-namespace
-            arguments:
-              parameters:
-                - name: image
-                  value: "{{steps.build-image.outputs.parameters.image}}"
           - name: clone-zebra-snapshot
             template: clone-snapshot
-            when: "'{{workflow.parameters.state-mode}}' != 'true'"
             arguments:
               parameters:
                 - name: source-namespace
@@ -183,39 +93,16 @@ spec:
                   value: "{{steps.resolve-params.outputs.parameters.zebra-snapshot}}"
                 - name: target-snapshot
                   value: "zebra-snapshot"
-          - name: clone-zaino-snapshot
-            template: clone-snapshot
-            # Also in state mode: restores zaino's own finalised index so it doesn't
-            # rebuild from genesis (the chart's init-perms re-chowns it to uid 2001).
-            when: "'{{workflow.parameters.use-zaino-cache}}' == 'true'"
-            arguments:
-              parameters:
-                - name: source-namespace
-                  value: "golden-{{workflow.parameters.network}}"
-                - name: source-snapshot
-                  value: "{{steps.resolve-params.outputs.parameters.zaino-snapshot}}"
-                - name: target-snapshot
-                  value: "zaino-snapshot"
         - - name: helm-install
             template: helm-install
             arguments:
               parameters:
-                - name: image
-                  value: "{{steps.build-image.outputs.parameters.image}}"
                 - name: zebra-image
                   value: "{{steps.build-zebra.outputs.parameters.image}}"
-        - - name: fix-permissions
-            template: fix-permissions
-            # Skip in state mode: this hardcodes chown 1000, but state-mode zaino runs
-            # as uid 2001 (the chart's init-perms already chowns correctly). See devlog.
-            when: "'{{workflow.parameters.state-mode}}' != 'true'"
-        - - name: expose-public
-            template: expose-public
-            when: "'{{workflow.parameters.expose-public}}' == 'true'"
         - - name: report
             template: report-endpoint
 
-    # Resolve latest snapshots from golden namespace
+    # Resolve latest snapshot from golden namespace
     - name: resolve-params
       container:
         image: bitnami/kubectl:latest
@@ -250,30 +137,13 @@ spec:
               echo "Auto-resolved zebra snapshot: $ZEBRA_SNAP"
             fi
             echo -n "$ZEBRA_SNAP" > /tmp/zebra-snapshot
-
-            ZAINO_OVERRIDE="{{workflow.parameters.zaino-snapshot}}"
-            if [ -n "$ZAINO_OVERRIDE" ]; then
-              ZAINO_SNAP="$ZAINO_OVERRIDE"
-              echo "Using override zaino snapshot: $ZAINO_SNAP"
-            else
-              ZAINO_SNAP=$(latest_snap '^data-zaino-')
-              echo "Auto-resolved zaino snapshot: $ZAINO_SNAP"
-            fi
-            echo -n "$ZAINO_SNAP" > /tmp/zaino-snapshot
       outputs:
         parameters:
           - name: zebra-snapshot
             valueFrom:
               path: /tmp/zebra-snapshot
-          - name: zaino-snapshot
-            valueFrom:
-              path: /tmp/zaino-snapshot
 
     - name: ensure-namespace
-      inputs:
-        parameters:
-          - name: image
-            default: ""
       container:
         image: bitnami/kubectl:latest
         command: [sh, -c]
@@ -281,9 +151,9 @@ spec:
           - |
             kubectl create namespace {{workflow.parameters.namespace}} --dry-run=client -o yaml | kubectl apply -f -
 
-            # Use built image tag, zaino-tag param, or ref as label
-            REF="{{workflow.parameters.zaino-tag}}"
-            if [ -z "$REF" ]; then REF="{{workflow.parameters.ref}}"; fi
+            # Use zebra-ref, else zebra-tag, as label
+            REF="{{workflow.parameters.zebra-ref}}"
+            if [ -z "$REF" ]; then REF="{{workflow.parameters.zebra-tag}}"; fi
             SAFE_REF=$(echo "$REF" | sed 's/[^a-zA-Z0-9._-]/-/g')
 
             kubectl label namespace {{workflow.parameters.namespace}} \
@@ -370,8 +240,6 @@ spec:
     - name: helm-install
       inputs:
         parameters:
-          - name: image
-            default: ""
           # A zebra image built from zebra-ref (repository:tag), or empty.
           - name: zebra-image
             default: ""
@@ -384,85 +252,21 @@ spec:
             apk add --no-cache git
 
             NETWORK="{{workflow.parameters.network}}"
-            ZAINO_TAG="{{workflow.parameters.zaino-tag}}"
             ZEBRA_TAG="{{workflow.parameters.zebra-tag}}"
-            USE_ZAINO_CACHE="{{workflow.parameters.use-zaino-cache}}"
-            BUILT_IMAGE="{{inputs.parameters.image}}"
-            STATE_MODE="{{workflow.parameters.state-mode}}"
 
             git clone --depth 1 https://github.com/zingolabs/zcash-stack.git /tmp/zcash-stack
 
-            OVERRIDES=""
-            if [ "$STATE_MODE" != "true" ]; then
-              OVERRIDES="$OVERRIDES --set zebra.volumes.data.dataSource.name=zebra-snapshot"
-            fi
-
-            if [ "$USE_ZAINO_CACHE" = "true" ]; then
-              OVERRIDES="$OVERRIDES --set zaino.volumes.data.dataSource.name=zaino-snapshot"
-            else
-              OVERRIDES="$OVERRIDES --set-json zaino.volumes.data.dataSource=null"
-            fi
-
-            # State mode: zaino-only; RO-mount the shared golden-zebra cache + RPC-fallback.
-            if [ "$STATE_MODE" = "true" ]; then
-              OVERRIDES="$OVERRIDES --set zebra.enabled=false"
-              # Run zaino as uid 2001 so it can read Zebra's 0600 cache files (RO share).
-              OVERRIDES="$OVERRIDES --set zaino.applyRunAsUser=true --set zaino.runAsUser=2001 --set zaino.runAsGroup=2001"
-              OVERRIDES="$OVERRIDES --set zaino.zebraCache.enabled=true"
-              OVERRIDES="$OVERRIDES --set-string zaino.zebraCache.hostPath={{workflow.parameters.state-cache-hostpath}}"
-              OVERRIDES="$OVERRIDES --set-string zaino.config.backend={{workflow.parameters.state-backend}}"
-              OVERRIDES="$OVERRIDES --set-string zaino.config.zebraDbPath=/var/cache/zebrad-cache"
-              OVERRIDES="$OVERRIDES --set-string zaino.nodeSelector.kubernetes\.io/hostname=tekau"
-              OVERRIDES="$OVERRIDES --set-string zaino.rpcService={{workflow.parameters.state-rpc-service}}"
-              OVERRIDES="$OVERRIDES --set-string zaino.rpcPort={{workflow.parameters.state-rpc-port}}"
-              OVERRIDES="$OVERRIDES --set-string zaino.logging.level={{workflow.parameters.state-log-level}}"
-            fi
-
-            if [ "{{workflow.parameters.zaino-enabled}}" = "false" ]; then
-              OVERRIDES="$OVERRIDES --set zaino.enabled=false"
-            fi
-
-            # Resolve zaino image: built image takes precedence over zaino-tag
-            # Guard against unresolved Argo template expressions from skipped steps
-            case "$BUILT_IMAGE" in *"{{"*) BUILT_IMAGE="" ;; esac
-            if [ -n "$BUILT_IMAGE" ]; then
-              REPO=$(echo "$BUILT_IMAGE" | cut -d: -f1)
-              TAG=$(echo "$BUILT_IMAGE" | cut -d: -f2)
-              OVERRIDES="$OVERRIDES --set zaino.image.repository=$REPO --set zaino.image.tag=$TAG"
-            elif [ -n "$ZAINO_TAG" ]; then
-              OVERRIDES="$OVERRIDES --set zaino.image.tag=$ZAINO_TAG"
-            fi
+            OVERRIDES="--set zebra.volumes.data.dataSource.name=zebra-snapshot"
 
             # A zebra built from a ref wins over a published tag: both halves of
             # the image name come from the build.
+            # Guard against unresolved Argo template expressions from skipped steps
             ZEBRA_IMAGE="{{inputs.parameters.zebra-image}}"
             case "$ZEBRA_IMAGE" in *"{{"*) ZEBRA_IMAGE="" ;; esac
             if [ -n "$ZEBRA_IMAGE" ]; then
               OVERRIDES="$OVERRIDES --set zebra.image.repository=${ZEBRA_IMAGE%%:*} --set zebra.image.tag=${ZEBRA_IMAGE##*:}"
             elif [ -n "$ZEBRA_TAG" ]; then
               OVERRIDES="$OVERRIDES --set zebra.image.tag=$ZEBRA_TAG"
-            fi
-
-            # Disable metrics for older refs that don't support it
-            if [ "{{workflow.parameters.metrics}}" = "false" ]; then
-              OVERRIDES="$OVERRIDES --set-json zaino.service.metricsPort=null --set-json 'zaino.extraEnv={}'"
-            fi
-
-            # Expose zaino service on tailnet
-            if [ "{{workflow.parameters.tailscale}}" = "true" ]; then
-              OVERRIDES="$OVERRIDES --set-string zaino.service.annotations.tailscale\.com/expose=true"
-            fi
-
-            # Inject per-deployment env vars (comma-separated KEY=VALUE pairs)
-            ZAINO_ENV="{{workflow.parameters.zaino-env}}"
-            if [ -n "$ZAINO_ENV" ]; then
-              OLDIFS="$IFS"; IFS=','
-              for pair in $ZAINO_ENV; do
-                KEY="${pair%%=*}"
-                VAL="${pair#*=}"
-                OVERRIDES="$OVERRIDES --set zaino.extraEnv.${KEY}=${VAL}"
-              done
-              IFS="$OLDIFS"
             fi
 
             helm upgrade --install {{workflow.parameters.release-name}} \
@@ -479,77 +283,6 @@ spec:
           configMap:
             name: ephemeral-values
 
-    # Post-deploy patches: fix UID for zaino >= 0.4.x
-    - name: fix-permissions
-      container:
-        image: bitnami/kubectl:latest
-        command: [sh, -c]
-        args:
-          - |
-            kubectl patch sts zaino -n {{workflow.parameters.namespace}} --type json \
-              -p '[{"op":"replace","path":"/spec/template/spec/initContainers/0/args/0","value":"mkdir -p /home/zaino/.cache/zaino\nchown -R 1000:1000 /home/zaino\n"}]' || true
-
-    # Public exposure: mint a tagged Tailscale authkey (via the operator OAuth
-    # client) and install the grpc-funnel chart (Funnel TCP passthrough + nginx
-    # TLS terminator). Result: standard gRPC-over-TLS at <hostname>.<tailnet>:443.
-    - name: expose-public
-      container:
-        image: alpine/helm:latest
-        command: [sh, -c]
-        args:
-          - |
-            set -e
-            apk add --no-cache curl jq git >/dev/null
-
-            NS="{{workflow.parameters.namespace}}"
-            TAILNET="{{workflow.parameters.tailnet}}"
-            HOST="{{workflow.parameters.public-hostname}}"
-            [ -z "$HOST" ] && HOST="$NS"
-            BACKEND="{{workflow.parameters.release-name}}.$NS.svc.cluster.local:8137"
-            EXPIRY="{{workflow.parameters.authkey-expiry-seconds}}"
-
-            # Read the operator OAuth client creds from the tailscale namespace
-            # via the k8s API (the workflow SA has cluster-wide secret read).
-            SA=/var/run/secrets/kubernetes.io/serviceaccount
-            OAUTH=$(curl -sf --cacert $SA/ca.crt \
-              -H "Authorization: Bearer $(cat $SA/token)" \
-              https://kubernetes.default.svc/api/v1/namespaces/tailscale/secrets/operator-oauth)
-            CLIENT_ID=$(echo "$OAUTH" | jq -r '.data.client_id' | base64 -d)
-            CLIENT_SECRET=$(echo "$OAUTH" | jq -r '.data.client_secret' | base64 -d)
-
-            # Exchange for an access token.
-            ACCESS_TOKEN=$(curl -sf https://api.tailscale.com/api/v2/oauth/token \
-              -d "client_id=$CLIENT_ID" -d "client_secret=$CLIENT_SECRET" \
-              | jq -r '.access_token')
-            if [ -z "$ACCESS_TOKEN" ] || [ "$ACCESS_TOKEN" = "null" ]; then
-              echo "ERROR: failed to obtain Tailscale OAuth access token"; exit 1
-            fi
-
-            # Mint a tagged, reusable, non-ephemeral authkey. Non-ephemeral so the
-            # node survives a brief restart; tag:k8s already carries the funnel attr.
-            KEY=$(curl -sf https://api.tailscale.com/api/v2/tailnet/-/keys \
-              -H "Authorization: Bearer $ACCESS_TOKEN" \
-              -H "Content-Type: application/json" \
-              -d "{\"capabilities\":{\"devices\":{\"create\":{\"reusable\":true,\"ephemeral\":false,\"preauthorized\":true,\"tags\":[\"tag:k8s\"]}}},\"expirySeconds\":$EXPIRY,\"description\":\"grpc-funnel-$NS\"}" \
-              | jq -r '.key')
-            if [ -z "$KEY" ] || [ "$KEY" = "null" ]; then
-              echo "ERROR: failed to mint Tailscale authkey"; exit 1
-            fi
-
-            # Install the funnel from this repo's chart (public, no auth needed to clone).
-            git clone --depth 1 --branch "{{workflow.parameters.chart-ref}}" \
-              https://github.com/zingolabs/devops.git /tmp/devops
-            helm upgrade --install {{workflow.parameters.release-name}}-funnel \
-              /tmp/devops/platform/grpc-funnel/chart \
-              --namespace "$NS" \
-              --set hostname="$HOST" \
-              --set tailnet="$TAILNET" \
-              --set backend="$BACKEND" \
-              --set-string authkey.value="$KEY" \
-              --wait=false
-
-            echo "Funnel installed. Public gRPC (once cert issues): $HOST.$TAILNET:443"
-
     - name: report-endpoint
       container:
         image: bitnami/kubectl:latest
@@ -561,21 +294,7 @@ spec:
             echo "========================================"
             echo "Network:    {{workflow.parameters.network}}"
             echo "Namespace:  {{workflow.parameters.namespace}}"
-            echo "Zaino gRPC: zaino.{{workflow.parameters.namespace}}.svc:8137"
-            if [ "{{workflow.parameters.state-mode}}" = "true" ]; then
-              echo "Mode:       STATE (reads {{workflow.parameters.state-cache-hostpath}} RO on tekau)"
-              echo "Zebra RPC:  {{workflow.parameters.state-rpc-service}}:{{workflow.parameters.state-rpc-port}} (external fallback)"
-            else
-              echo "Zebra RPC:  zebra.{{workflow.parameters.namespace}}.svc:8232"
-            fi
-            if [ "{{workflow.parameters.expose-public}}" = "true" ]; then
-              HOST="{{workflow.parameters.public-hostname}}"
-              [ -z "$HOST" ] && HOST="{{workflow.parameters.namespace}}"
-              echo "Public gRPC: $HOST.{{workflow.parameters.tailnet}}:443 (standard gRPC-over-TLS, UNAUTHENTICATED; cert issues ~1min after deploy)"
-            fi
-            echo ""
-            echo "To monitor sync:"
-            echo "  ~/.local/share/zaino/benchmarks/sync-speed-monitor.sh {{workflow.parameters.namespace}} 60"
+            echo "Zebra RPC:  zebra.{{workflow.parameters.namespace}}.svc:8232"
             echo ""
             echo "To cleanup:"
             echo "  argo submit --from workflowtemplate/cleanup-ephemeral -p namespace={{workflow.parameters.namespace}}"

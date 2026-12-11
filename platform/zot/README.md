@@ -4,10 +4,8 @@ OCI registry for the artifacts [ztest](https://github.com/zingolabs/ztest) build
 on-cluster: the per-run `ztest-runner:dev-<run-id>` image and the
 content-addressed `dev-<hash>` component images.
 
-Published zaino releases are unaffected — those keep going to `zingodevops/zaino`
-through the `build-zaino` WorkflowTemplate. What lands here is per-run, roughly a
-gigabyte, and only ever pulled back into this cluster, so round-tripping it
-through Docker Hub would be pure waste.
+What lands here is per-run, roughly a gigabyte, and only ever pulled back into
+this cluster, so round-tripping it through Docker Hub would be pure waste.
 
 ## Why it carries no credential
 

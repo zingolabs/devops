@@ -6,7 +6,7 @@
 #   - Funnel `--tls-terminated-tcp` returns "No ALPN negotiated" -> gRPC clients reject.
 #   - So we run Funnel as raw TCP *passthrough* and terminate TLS at nginx (correct
 #     h2 ALPN) with a Tailscale-issued (Let's Encrypt) cert, then grpc_pass h2c to the
-#     backend. The backend (e.g. zaino) stays no-tls and untouched.
+#     backend. The backend stays no-tls and untouched.
 
 # Public hostname LABEL (DNS-1123). Public URL becomes <hostname>.<tailnet>:443.
 # Keep it unique per deployment to avoid Tailscale node-name collisions.
@@ -16,7 +16,7 @@ hostname: ""
 tailnet: ""
 
 # Plaintext h2c gRPC backend as host:port,
-# e.g. zaino.my-ns.svc.cluster.local:8137
+# e.g. my-svc.my-ns.svc.cluster.local:8137
 backend: ""
 
 authkey:

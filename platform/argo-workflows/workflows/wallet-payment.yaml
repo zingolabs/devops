@@ -1,32 +1,30 @@
 # Wallet payment check: two real mainnet wallets pay each other through the
-# zaino under test, proving the full client path — sync, note selection,
+# indexer under test, proving the full client path — sync, note selection,
 # proving, transaction submission, propagation and observation.
 #
-# Self-contained: it targets any zaino by service DNS, so it works against an
-# ephemeral rc namespace, a golden deploy, or anything else serving the
-# lightwalletd interface. Wiring it to the rc gate is a separate step.
+# Self-contained: it targets any indexer by service DNS, so it works against
+# anything serving the lightwalletd interface.
 #
 # Wallets come from SealedSecrets in the wallet-fixtures namespace (mnemonic +
 # birthday), so no wallet state is required up front. Each hop restores its
 # sending wallet from the seed into an emptyDir and syncs it from the birthday:
-# the wallet runs on whichever node the target zaino runs on, and a node-local
+# the wallet runs on whichever node the target indexer runs on, and a node-local
 # volume cannot follow it there.
 #
-# Colocation: each Job carries a required pod affinity to the target's zaino pod
-# (label `app=zaino` in the namespace named by the service's second DNS label),
-# the same rule as wallet-sync. Across nodes the block stream crosses the
-# inter-node link and a sync then times the network, not zaino.
+# Colocation: each Job carries a required pod affinity to the target's indexer
+# pod (label `app=<indexer-app>` in the namespace named by the service's second
+# DNS label), the same rule as wallet-sync. Across nodes the block stream crosses
+# the inter-node link and a sync then times the network, not the indexer.
 #
 # Usage:
 #   argo submit --from workflowtemplate/wallet-payment -n argo \
-#     -p zaino-service=zaino.rc1-state-c9d25de.svc.cluster.local
+#     -p indexer-service=<svc>.<ns>.svc.cluster.local \
+#     -p indexer-port=<port> -p indexer-app=<pod app label>
 #
 # Timing: each devtool sync costs ~7.5 min against mainnet regardless of how
 # little there is to scan, because GetSubtreeRoots re-streams every run. A round
 # trip is therefore ~25-30 min — suitable for a nightly or on-demand check, not
-# a per-commit gate. The target zaino MUST have `[service] timeout` raised well
-# above the default 30 (which caps any stream at 120s) or every sync dies; see
-# zingolabs/zaino#1537.
+# a per-commit gate.
 apiVersion: argoproj.io/v1alpha1
 kind: WorkflowTemplate
 metadata:
@@ -40,10 +38,10 @@ spec:
   serviceAccountName: snapshot-workflow
   arguments:
     parameters:
-      - name: zaino-service
-        value: "zaino.rc1-state-c9d25de.svc.cluster.local"
-      - name: zaino-port
-        value: "8137"
+      # Required at submit (no defaults): target Service FQDN, gRPC port, pod `app` label
+      - name: indexer-service
+      - name: indexer-port
+      - name: indexer-app
       # Amount per hop, in zatoshis: the smallest note the receiving wallet can
       # still spend. zcash_client_sqlite treats any note whose value is at or
       # below the ZIP-317 marginal fee (5000 zat) as uneconomic and never selects
@@ -119,8 +117,8 @@ spec:
               spec:
                 restartPolicy: Never
                 automountServiceAccountToken: false
-                # Run on the target zaino's node. The namespace is the second
-                # label of the service DNS name (zaino.<ns>.svc.cluster.local).
+                # Run on the target indexer's node. The namespace is the second
+                # label of the service DNS name (<svc>.<ns>.svc.cluster.local).
                 # Required, not preferred: a wallet that lands elsewhere measures
                 # the inter-node link, so it is better left Pending.
                 affinity:
@@ -128,10 +126,10 @@ spec:
                     requiredDuringSchedulingIgnoredDuringExecution:
                       - topologyKey: kubernetes.io/hostname
                         namespaces:
-                          - "{{=sprig.splitList('.', workflow.parameters['zaino-service'])[1]}}"
+                          - "{{=sprig.splitList('.', workflow.parameters['indexer-service'])[1]}}"
                         labelSelector:
                           matchLabels:
-                            app: zaino
+                            app: "{{workflow.parameters.indexer-app}}"
                 containers:
                   - name: wallet
                     image: {{workflow.parameters.wallet-image}}
@@ -142,7 +140,7 @@ spec:
                         set -u
                         W={{inputs.parameters.from}}
                         D=/wallet-$W
-                        SRV=127.0.0.1:{{workflow.parameters.zaino-port}}
+                        SRV=127.0.0.1:{{workflow.parameters.indexer-port}}
                         # Trailing dot: resolve the Service as an absolute name.
                         # Without it, ndots:5 sends this 5-dot name through the
                         # pod's search list first, and on nodes whose resolv.conf
@@ -150,10 +148,10 @@ spec:
                         # which CoreDNS forwards upstream. An upstream that
                         # answers every query (wildcard/hijack) then points this
                         # at a stranger's IP — a payment run must never do that.
-                        TARGET={{workflow.parameters.zaino-service}}.:{{workflow.parameters.zaino-port}}
+                        TARGET={{workflow.parameters.indexer-service}}.:{{workflow.parameters.indexer-port}}
                         VALUE={{workflow.parameters.amount-zat}}
 
-                        socat TCP-LISTEN:{{workflow.parameters.zaino-port}},bind=127.0.0.1,fork,reuseaddr \
+                        socat TCP-LISTEN:{{workflow.parameters.indexer-port}},bind=127.0.0.1,fork,reuseaddr \
                               "TCP:$TARGET" &
                         sleep 2
                         echo "PAY from=wallet-$W value=${VALUE}zat target=$TARGET node=$NODE_NAME"
@@ -190,7 +188,7 @@ spec:
                           -i "$D/id.age" \
                           --address "{{inputs.parameters.to-address}}" \
                           --value "$VALUE" \
-                          --memo "zaino wallet-payment check" \
+                          --memo "wallet-payment check" \
                           --target-note-count 1 \
                           --min-split-output-value 1000 \
                           -s "$SRV" 2>&1 | sed -E 's/\x1b\[[0-9;]*m//g' | tee /tmp/send.out

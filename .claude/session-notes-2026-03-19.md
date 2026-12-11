@@ -26,13 +26,6 @@
 - **Trade-off:** Typos in Blueprint won't be caught until wave 1 applies (minor - errors show immediately)
 - **ADR candidate:** Yes - this is a reusable pattern for any operator + CR deployment
 
-### Zaino handling during zebra snapshots
-- **Decision:** Let zaino ride out brief zebra downtime during snapshots
-- **Rationale:** LVM thinpool snapshots are sub-second (metadata-only COW), doesn't justify orchestration complexity
-- **Risk accepted:** Relies on zaino resilience to brief zebra unavailability
-- **Note:** If zaino proves fragile, fix zaino rather than add orchestration complexity
-- **ADR candidate:** Yes - document this decision formally
-
 ### Kanister RBAC requirements
 - **Finding:** Default Kanister Helm chart RBAC only covers `cr.kanister.io` CRDs
 - **Problem:** Kanister can't scale workloads or create snapshots in other namespaces
@@ -51,8 +44,7 @@
 - **Result:** SUCCESS
 - Kanister ActionSet completed in ~30 seconds
 - VolumeSnapshots created with `READYTOUSE: true`
-- Zebra scaled 1→0→1, zaino reconnected after brief outage
-- Zaino had 5 restarts during zebra downtime (expected behavior)
+- Zebra scaled 1→0→1
 
 ### Argo Workflows for snapshot orchestration
 - **Decision:** Use Argo Workflows as the orchestration layer for snapshot lifecycle
@@ -117,7 +109,6 @@
 **Workflow output verified:**
 ```
 NAME                                                HEIGHT   VERSION   LATEST   TIMESTAMP
-data-zaino-testnet-0-snapshot-ms8jh                 854800   4.0.0     true     2026-03-19_214058Z
 zebra-testnet-data-zebra-testnet-0-snapshot-dqrkh   854800   4.0.0     true     2026-03-19_214058Z
 ```
 
@@ -128,7 +119,6 @@ zebra-testnet-data-zebra-testnet-0-snapshot-dqrkh   854800   4.0.0     true     
 
 ## TODO for devlog
 - [ ] Document Kanister limitation finding
-- [ ] Document zaino-during-snapshot decision (ADR?)
 - [x] Document snapshot-golden workflow fixes and success
 - [ ] Document GitOps repo restructure (ApplicationSet, platform/domain separation)
 

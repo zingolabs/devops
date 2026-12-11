@@ -1,8 +1,8 @@
 # Test wallet fixtures used by wallet-sync and payment workflows.
 #
 # The namespace is fixed (not per-rc) so the wallets and their SealedSecrets
-# outlive ephemeral rc namespaces; wallet Jobs run here and reach the zaino
-# under test over cross-namespace DNS (zaino.<rc-namespace>.svc.cluster.local).
+# outlive ephemeral rc namespaces; wallet Jobs run here and reach the indexer
+# under test over cross-namespace DNS (<service>.<rc-namespace>.svc.cluster.local).
 #
 # The PVCs are optional working storage: a wallet can always be rebuilt from its
 # SealedSecret (mnemonic + birthday), but keeping the wallet DB makes repeat

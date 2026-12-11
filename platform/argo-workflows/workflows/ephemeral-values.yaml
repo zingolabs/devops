@@ -5,47 +5,6 @@ metadata:
   name: ephemeral-values
   namespace: argo
 data:
-  tryout-mainnet.yaml: |
-    # Zaino-only tryout instance, uses golden-mainnet zebra
-    ingress:
-      enabled: false
-
-    zebra:
-      enabled: false
-
-    zaino:
-      enabled: true
-      name: zaino
-      replicas: 1
-      rpcService: zebra.golden-mainnet.svc
-      image:
-        repository: zingodevops/zaino
-        tag: 0.2.0-rc.6-no-tls
-        hash: ""
-      logging:
-        format: json
-        color: "false"
-        level: "zaino=trace,zainod=trace,info"
-      storageClassName: topolvm-thin
-      volumes:
-        data:
-          size: 100Gi
-          dataSource:
-            kind: VolumeSnapshot
-            apiGroup: snapshot.storage.k8s.io
-            # name is set via --set at deploy time
-      requests:
-        cpu: 1
-        memory: 2Gi
-      limits:
-        memory: 16Gi
-
-    lightwalletd:
-      enabled: false
-
-    zcashd:
-      enabled: false
-
   ephemeral-mainnet.yaml: |
     ingress:
       enabled: false
@@ -74,44 +33,7 @@ data:
         memory: 24Gi
 
     zaino:
-      enabled: true
-      name: zaino
-      replicas: 1
-      rpcService: zebra
-      service:
-        port: 8137
-        metricsPort: 9998
-      image:
-        repository: zingodevops/zaino
-        tag: 0.3.1-no-tls
-        hash: ""
-      extraEnv:
-        ZAINO_METRICS_ENDPOINT: "0.0.0.0:9998"
-        OTEL_EXPORTER_OTLP_ENDPOINT: "http://tempo.monitoring.svc:4317"
-      config:
-        # LMDB map size in GiB. Must exceed the restored golden DB (~116 GiB) or
-        # every catch-up write fails with MDB_MAP_FULL; matches golden-mainnet.
-        dbSize: 160
-      logging:
-        format: json
-        color: "false"
-      storageClassName: topolvm-thin
-      volumes:
-        data:
-          # Match golden-mainnet's zaino volume so a cache restore
-          # (use-zaino-cache=true) from the 200Gi golden snapshot fits;
-          # topolvm-thin means this is a thin allocation, not reserved.
-          size: 200Gi
-          dataSource:
-            kind: VolumeSnapshot
-            apiGroup: snapshot.storage.k8s.io
-            # name is set via --set at deploy time or nulled for fresh
-      requests:
-        cpu: 1
-        memory: 2Gi
-      limits:
-        cpu: 2
-        memory: 16Gi
+      enabled: false
 
     lightwalletd:
       enabled: false
@@ -146,35 +68,7 @@ data:
         memory: 4Gi
 
     zaino:
-      enabled: true
-      name: zaino
-      replicas: 1
-      rpcService: zebra
-      service:
-        port: 8137
-        metricsPort: 9998
-      image:
-        repository: zingodevops/zaino
-        tag: 0.3.1-no-tls
-        hash: ""
-      extraEnv:
-        ZAINO_METRICS_ENDPOINT: "0.0.0.0:9998"
-      logging:
-        format: json
-        color: "false"
-      storageClassName: topolvm-thin
-      volumes:
-        data:
-          size: 100Gi
-          dataSource:
-            kind: VolumeSnapshot
-            apiGroup: snapshot.storage.k8s.io
-            # name is set via --set at deploy time
-      requests:
-        cpu: 500m
-        memory: 1Gi
-      limits:
-        memory: 8Gi
+      enabled: false
 
     lightwalletd:
       enabled: false

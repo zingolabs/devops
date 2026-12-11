@@ -9,7 +9,7 @@ Defining the conceptual model for the infrastructure platform and scaffolding th
 ```
 Wallet Clients
     ↓ gRPC / lightwalletd protocol
-Zaino (indexer)
+Indexer
     ↓ RPC / library
 Zebra (validator)
 ```
@@ -66,21 +66,6 @@ Zebra (validator)
 *PR label "test:medium" triggers
 **If not run recently for this ref
 
-### Version Compatibility
-
-Zaino depends on Zebra two ways:
-1. Library dependency (Cargo.toml) - compile time
-2. Runtime RPC/protocol - must match
-
-For ephemeral deploys, need to answer: "What zebra versions can this zaino ref talk to?"
-
-Options:
-- A) Parse Cargo.toml, infer zebra version → deploy that
-- B) Maintain explicit compatibility matrix in repo
-- C) Test against multiple zebra versions (matrix deploy)
-
-Start with (A), add (C) for rc gate.
-
 ### Golden Deployment Variants
 
 ```yaml
@@ -88,16 +73,10 @@ golden_deployments:
   testnet:
     zebra:
       - version: stable
-      - version: rc  # for testing zaino against upcoming zebra
-    zaino:
-      - version: stable
       - version: rc
   mainnet:
     zebra:
       - version: stable
-    zaino:
-      - version: stable
-      - version: rc  # only after testnet rc proves stable
 ```
 
 ## CLI Tool
@@ -127,7 +106,6 @@ pub struct SnapshotSetSpec {
     pub network: Network,      // mainnet or testnet
     pub height: u64,           // block height at snapshot
     pub zebra: ComponentSnapshot,
-    pub zaino: ComponentSnapshot,
     pub tags: Vec<String>,     // e.g., "golden", "milestone"
 }
 ```
@@ -137,9 +115,9 @@ pub struct SnapshotSetSpec {
 Future layering:
 ```
 CLI / Workflows
-    ↓ "deploy zaino rc for PR #123"
+    ↓ "deploy rc for PR #123"
 Domain Logic
-    ↓ "need latest zaino cache for testnet"
+    ↓ "need latest cache for testnet"
 Models (CRDs)
     ↓ SnapshotSet, GoldenDeploy, EphemeralDeploy
 Infrastructure (kube-rs)

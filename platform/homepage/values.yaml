@@ -19,9 +19,6 @@ config:
       "Golden — long-running, state-of-the-art deploys (cache source for ephemeral instances)":
         style: row
         columns: 2
-      Tryouts:
-        style: row
-        columns: 3
       Platform:
         style: row
         columns: 2
@@ -34,44 +31,12 @@ config:
             description: Zebra 4.4.0 (mainnet)
             namespace: golden-mainnet
             podSelector: "app=zebra"
-        - golden-mainnet-zaino.vaquita-altair.ts.net:
-            icon: mdi-server-network
-            href: https://golden-mainnet-zaino.vaquita-altair.ts.net
-            description: Zaino 0.2.0-rc.6 (mainnet)
-            namespace: golden-mainnet
-            podSelector: "app=zaino"
         - golden-testnet-zebra (internal):
             icon: mdi-cube-outline
             href: "#"
             description: Zebra 4.4.0 (testnet)
             namespace: golden-testnet
             podSelector: "app=zebra"
-        - golden-testnet-zaino.vaquita-altair.ts.net:
-            icon: mdi-server-network
-            href: https://golden-testnet-zaino.vaquita-altair.ts.net
-            description: Zaino 0.2.0-rc.6 (testnet)
-            namespace: golden-testnet
-            podSelector: "app=zaino"
-
-    - Tryouts:
-        - tryout-1-zaino.vaquita-altair.ts.net:
-            icon: mdi-test-tube
-            href: https://tryout-1-zaino.vaquita-altair.ts.net
-            description: Ephemeral zaino instance (no TLS)
-            namespace: tryout-1
-            podSelector: "app=zaino"
-        - tryout-2-zaino.vaquita-altair.ts.net:
-            icon: mdi-test-tube
-            href: https://tryout-2-zaino.vaquita-altair.ts.net
-            description: Ephemeral zaino instance (TLS)
-            namespace: tryout-2
-            podSelector: "app=zaino"
-        - tryout-3-zaino.vaquita-altair.ts.net:
-            icon: mdi-test-tube
-            href: https://tryout-3-zaino.vaquita-altair.ts.net
-            description: Ephemeral zaino instance (TLS, Funnel enabled)
-            namespace: tryout-3
-            podSelector: "app=zaino"
 
     - Platform:
         - monitoring-kube-prometheus-stack-grafana.vaquita-altair.ts.net:

@@ -1,4 +1,4 @@
-# ActionSet to snapshot zcash-testnet (zebra + zaino)
+# ActionSet to snapshot zcash-testnet (zebra)
 #
 # Create:  kubectl create -f actionset-snapshot-testnet.yaml
 # Monitor: kubectl -n kanister get actionsets -w
@@ -20,5 +20,4 @@ spec:
         namespace: zcash
       options:
         zebraPvc: zebra-testnet-data-zebra-testnet-0
-        zainoPvc: data-zaino-testnet-0
         network: testnet

@@ -14,7 +14,7 @@ data:
       "tags": ["golden", "public"],
       "timezone": "browser",
       "schemaVersion": 39,
-      "version": 1,
+      "version": 2,
       "refresh": "30s",
       "editable": false,
       "templating": { "list": [] },
@@ -30,7 +30,7 @@ data:
           "id": 2,
           "title": "Zebra Version",
           "type": "stat",
-          "gridPos": { "h": 4, "w": 4, "x": 0, "y": 1 },
+          "gridPos": { "h": 4, "w": 8, "x": 0, "y": 1 },
           "datasource": { "type": "prometheus", "uid": "prometheus" },
           "fieldConfig": {
             "defaults": {
@@ -50,7 +50,7 @@ data:
           "id": 3,
           "title": "Peers",
           "type": "stat",
-          "gridPos": { "h": 4, "w": 4, "x": 4, "y": 1 },
+          "gridPos": { "h": 4, "w": 8, "x": 8, "y": 1 },
           "datasource": { "type": "prometheus", "uid": "prometheus" },
           "fieldConfig": {
             "defaults": {
@@ -70,7 +70,7 @@ data:
           "id": 4,
           "title": "Zebra Height",
           "type": "stat",
-          "gridPos": { "h": 4, "w": 4, "x": 8, "y": 1 },
+          "gridPos": { "h": 4, "w": 8, "x": 16, "y": 1 },
           "datasource": { "type": "prometheus", "uid": "prometheus" },
           "fieldConfig": {
             "defaults": { "unit": "locale", "decimals": 0, "color": { "mode": "fixed", "fixedColor": "semi-dark-purple" } }
@@ -80,67 +80,6 @@ data:
             {
               "expr": "zcash_chain_verified_block_height{namespace=\"golden-mainnet\"}",
               "legendFormat": "Zebra"
-            }
-          ]
-        },
-        {
-          "id": 5,
-          "title": "Zaino Height",
-          "type": "stat",
-          "gridPos": { "h": 4, "w": 4, "x": 12, "y": 1 },
-          "datasource": { "type": "prometheus", "uid": "prometheus" },
-          "fieldConfig": {
-            "defaults": { "unit": "locale", "decimals": 0, "color": { "mode": "fixed", "fixedColor": "semi-dark-green" } }
-          },
-          "options": { "graphMode": "none", "textMode": "value", "reduceOptions": { "calcs": ["last"] } },
-          "targets": [
-            {
-              "expr": "zaino_sync_finalized_height{namespace=\"golden-mainnet\"}",
-              "legendFormat": "Zaino"
-            }
-          ]
-        },
-        {
-          "id": 6,
-          "title": "Chain Tip",
-          "type": "stat",
-          "gridPos": { "h": 4, "w": 4, "x": 16, "y": 1 },
-          "datasource": { "type": "prometheus", "uid": "prometheus" },
-          "fieldConfig": {
-            "defaults": { "unit": "locale", "decimals": 0, "color": { "mode": "fixed", "fixedColor": "semi-dark-orange" } }
-          },
-          "options": { "graphMode": "none", "textMode": "value", "reduceOptions": { "calcs": ["last"] } },
-          "targets": [
-            {
-              "expr": "zaino_chain_tip_height{namespace=\"golden-mainnet\"}",
-              "legendFormat": "Tip"
-            }
-          ]
-        },
-        {
-          "id": 7,
-          "title": "Sync Gap",
-          "type": "stat",
-          "gridPos": { "h": 4, "w": 4, "x": 20, "y": 1 },
-          "datasource": { "type": "prometheus", "uid": "prometheus" },
-          "fieldConfig": {
-            "defaults": {
-              "unit": "none",
-              "thresholds": {
-                "mode": "absolute",
-                "steps": [
-                  { "color": "green", "value": null },
-                  { "color": "yellow", "value": 200 },
-                  { "color": "red", "value": 1000 }
-                ]
-              }
-            }
-          },
-          "options": { "graphMode": "none", "textMode": "value", "reduceOptions": { "calcs": ["last"] } },
-          "targets": [
-            {
-              "expr": "zaino_chain_tip_height{namespace=\"golden-mainnet\"} - zaino_sync_finalized_height{namespace=\"golden-mainnet\"}",
-              "legendFormat": "Blocks behind"
             }
           ]
         },
@@ -162,19 +101,6 @@ data:
             },
             "overrides": [
               {
-                "matcher": { "id": "byName", "options": "Chain Tip" },
-                "properties": [
-                  { "id": "custom.lineStyle", "value": { "fill": "dash", "dash": [10, 10] } },
-                  { "id": "color", "value": { "mode": "fixed", "fixedColor": "semi-dark-orange" } }
-                ]
-              },
-              {
-                "matcher": { "id": "byName", "options": "Zaino Finalized" },
-                "properties": [
-                  { "id": "color", "value": { "mode": "fixed", "fixedColor": "semi-dark-green" } }
-                ]
-              },
-              {
                 "matcher": { "id": "byName", "options": "Zebra Verified" },
                 "properties": [
                   { "id": "color", "value": { "mode": "fixed", "fixedColor": "semi-dark-purple" } }
@@ -184,16 +110,8 @@ data:
           },
           "targets": [
             {
-              "expr": "zaino_sync_finalized_height{namespace=\"golden-mainnet\"}",
-              "legendFormat": "Zaino Finalized"
-            },
-            {
               "expr": "zcash_chain_verified_block_height{namespace=\"golden-mainnet\"}",
               "legendFormat": "Zebra Verified"
-            },
-            {
-              "expr": "zaino_chain_tip_height{namespace=\"golden-mainnet\"}",
-              "legendFormat": "Chain Tip"
             }
           ]
         },
@@ -228,11 +146,11 @@ data:
           },
           "targets": [
             {
-              "expr": "rate(zaino_sync_finalized_height{namespace=\"golden-mainnet\"}[5m]) * 60",
+              "expr": "rate(zcash_chain_verified_block_height{namespace=\"golden-mainnet\"}[5m]) * 60",
               "legendFormat": "5m rate"
             },
             {
-              "expr": "avg_over_time(rate(zaino_sync_finalized_height{namespace=\"golden-mainnet\"}[5m])[${__range}:1m]) * 60",
+              "expr": "avg_over_time(rate(zcash_chain_verified_block_height{namespace=\"golden-mainnet\"}[5m])[${__range}:1m]) * 60",
               "legendFormat": "Average"
             }
           ]
@@ -249,7 +167,7 @@ data:
           "id": 21,
           "title": "Zebra Version",
           "type": "stat",
-          "gridPos": { "h": 4, "w": 4, "x": 0, "y": 16 },
+          "gridPos": { "h": 4, "w": 8, "x": 0, "y": 16 },
           "datasource": { "type": "prometheus", "uid": "prometheus" },
           "fieldConfig": {
             "defaults": {
@@ -269,7 +187,7 @@ data:
           "id": 22,
           "title": "Peers",
           "type": "stat",
-          "gridPos": { "h": 4, "w": 4, "x": 4, "y": 16 },
+          "gridPos": { "h": 4, "w": 8, "x": 8, "y": 16 },
           "datasource": { "type": "prometheus", "uid": "prometheus" },
           "fieldConfig": {
             "defaults": {
@@ -289,7 +207,7 @@ data:
           "id": 23,
           "title": "Zebra Height",
           "type": "stat",
-          "gridPos": { "h": 4, "w": 4, "x": 8, "y": 16 },
+          "gridPos": { "h": 4, "w": 8, "x": 16, "y": 16 },
           "datasource": { "type": "prometheus", "uid": "prometheus" },
           "fieldConfig": {
             "defaults": { "unit": "locale", "decimals": 0, "color": { "mode": "fixed", "fixedColor": "semi-dark-purple" } }
@@ -299,67 +217,6 @@ data:
             {
               "expr": "zcash_chain_verified_block_height{namespace=\"golden-testnet\"}",
               "legendFormat": "Zebra"
-            }
-          ]
-        },
-        {
-          "id": 24,
-          "title": "Zaino Height",
-          "type": "stat",
-          "gridPos": { "h": 4, "w": 4, "x": 12, "y": 16 },
-          "datasource": { "type": "prometheus", "uid": "prometheus" },
-          "fieldConfig": {
-            "defaults": { "unit": "locale", "decimals": 0, "color": { "mode": "fixed", "fixedColor": "semi-dark-green" } }
-          },
-          "options": { "graphMode": "none", "textMode": "value", "reduceOptions": { "calcs": ["last"] } },
-          "targets": [
-            {
-              "expr": "zaino_sync_finalized_height{namespace=\"golden-testnet\"}",
-              "legendFormat": "Zaino"
-            }
-          ]
-        },
-        {
-          "id": 25,
-          "title": "Chain Tip",
-          "type": "stat",
-          "gridPos": { "h": 4, "w": 4, "x": 16, "y": 16 },
-          "datasource": { "type": "prometheus", "uid": "prometheus" },
-          "fieldConfig": {
-            "defaults": { "unit": "locale", "decimals": 0, "color": { "mode": "fixed", "fixedColor": "semi-dark-orange" } }
-          },
-          "options": { "graphMode": "none", "textMode": "value", "reduceOptions": { "calcs": ["last"] } },
-          "targets": [
-            {
-              "expr": "zaino_chain_tip_height{namespace=\"golden-testnet\"}",
-              "legendFormat": "Tip"
-            }
-          ]
-        },
-        {
-          "id": 26,
-          "title": "Sync Gap",
-          "type": "stat",
-          "gridPos": { "h": 4, "w": 4, "x": 20, "y": 16 },
-          "datasource": { "type": "prometheus", "uid": "prometheus" },
-          "fieldConfig": {
-            "defaults": {
-              "unit": "none",
-              "thresholds": {
-                "mode": "absolute",
-                "steps": [
-                  { "color": "green", "value": null },
-                  { "color": "yellow", "value": 200 },
-                  { "color": "red", "value": 1000 }
-                ]
-              }
-            }
-          },
-          "options": { "graphMode": "none", "textMode": "value", "reduceOptions": { "calcs": ["last"] } },
-          "targets": [
-            {
-              "expr": "zaino_chain_tip_height{namespace=\"golden-testnet\"} - zaino_sync_finalized_height{namespace=\"golden-testnet\"}",
-              "legendFormat": "Blocks behind"
             }
           ]
         },
@@ -381,19 +238,6 @@ data:
             },
             "overrides": [
               {
-                "matcher": { "id": "byName", "options": "Chain Tip" },
-                "properties": [
-                  { "id": "custom.lineStyle", "value": { "fill": "dash", "dash": [10, 10] } },
-                  { "id": "color", "value": { "mode": "fixed", "fixedColor": "semi-dark-orange" } }
-                ]
-              },
-              {
-                "matcher": { "id": "byName", "options": "Zaino Finalized" },
-                "properties": [
-                  { "id": "color", "value": { "mode": "fixed", "fixedColor": "semi-dark-green" } }
-                ]
-              },
-              {
                 "matcher": { "id": "byName", "options": "Zebra Verified" },
                 "properties": [
                   { "id": "color", "value": { "mode": "fixed", "fixedColor": "semi-dark-purple" } }
@@ -403,16 +247,8 @@ data:
           },
           "targets": [
             {
-              "expr": "zaino_sync_finalized_height{namespace=\"golden-testnet\"}",
-              "legendFormat": "Zaino Finalized"
-            },
-            {
               "expr": "zcash_chain_verified_block_height{namespace=\"golden-testnet\"}",
               "legendFormat": "Zebra Verified"
-            },
-            {
-              "expr": "zaino_chain_tip_height{namespace=\"golden-testnet\"}",
-              "legendFormat": "Chain Tip"
             }
           ]
         },
@@ -447,11 +283,11 @@ data:
           },
           "targets": [
             {
-              "expr": "rate(zaino_sync_finalized_height{namespace=\"golden-testnet\"}[5m]) * 60",
+              "expr": "rate(zcash_chain_verified_block_height{namespace=\"golden-testnet\"}[5m]) * 60",
               "legendFormat": "5m rate"
             },
             {
-              "expr": "avg_over_time(rate(zaino_sync_finalized_height{namespace=\"golden-testnet\"}[5m])[${__range}:1m]) * 60",
+              "expr": "avg_over_time(rate(zcash_chain_verified_block_height{namespace=\"golden-testnet\"}[5m])[${__range}:1m]) * 60",
               "legendFormat": "Average"
             }
           ]

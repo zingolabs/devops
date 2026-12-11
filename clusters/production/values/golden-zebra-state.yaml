@@ -1,5 +1,5 @@
 # Mainnet zebra whose state cache lives on a hostPath (tekau root disk),
-# read live by state-mode zainos. Zebra only — no zaino/lightwalletd/zcashd.
+# read live by state-mode indexers. Zebra only.
 ingress:
   enabled: false
 
@@ -22,7 +22,7 @@ zebra:
   # WiFi + the shared-egress-IP per-peer limit).
   initialPeers:
     - zebra.golden-mainnet.svc:8233
-  # Serve the indexer gRPC (:8230) that state-mode zaino readers' syncer connects to.
+  # Serve the indexer gRPC (:8230) that state-mode readers' syncer connects to.
   indexer: true
   requests:
     cpu: 2

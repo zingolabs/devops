@@ -10,7 +10,6 @@ Setting up LVM + TopoLVM + Kanister + R2 on tekau for chain state snapshots.
   - nvme1n1: 1.8TB - mounted at /data (raw ext4, no LVM)
 - Existing data on /data:
   - /data/zebra: 269GB (mainnet + testnet synced)
-  - /data/zaino: 43GB
 - k3s: not installed yet
 
 ## Goal

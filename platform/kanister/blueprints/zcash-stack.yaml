@@ -1,15 +1,10 @@
-# Kanister Blueprint for zcash-stack (Zebra + Zaino) snapshots
-# Creates coordinated VolumeSnapshots with minimal downtime
+# Kanister Blueprint for zcash-stack (Zebra) snapshots
+# Creates a VolumeSnapshot with minimal downtime
 #
 # Target: Zebra StatefulSet
 # Options (passed via ActionSet):
-#   - zainoPvc: PVC to snapshot for zaino
 #   - zebraPvc: PVC to snapshot for zebra
 #   - network: testnet/mainnet (for labeling)
-#
-# Note: Zaino is NOT scaled down. While zebra is down, zaino will error
-# but won't be writing data, making the snapshot consistent.
-# This avoids needing to know about all zainos depending on a zebra.
 #
 apiVersion: cr.kanister.io/v1alpha1
 kind: Blueprint
@@ -24,10 +19,6 @@ actions:
       zebraSnapshot:
         keyValue:
           name: "{{ .Phases.snapshotZebra.Output.name }}"
-          namespace: "{{ .Object.metadata.namespace }}"
-      zainoSnapshot:
-        keyValue:
-          name: "{{ .Phases.snapshotZaino.Output.name }}"
           namespace: "{{ .Object.metadata.namespace }}"
     phases:
     # Phase 1: Scale down Zebra
@@ -48,17 +39,7 @@ actions:
         labels:
           app.kubernetes.io/component: zebra
           zcash-stack/network: "{{ .Options.network }}"
-    # Phase 3: Create Zaino VolumeSnapshot (zaino is idle while zebra is down)
-    - func: CreateCSISnapshot
-      name: snapshotZaino
-      args:
-        namespace: "{{ .Object.metadata.namespace }}"
-        pvc: "{{ .Options.zainoPvc }}"
-        snapshotClass: topolvm-snapshot
-        labels:
-          app.kubernetes.io/component: zaino
-          zcash-stack/network: "{{ .Options.network }}"
-    # Phase 4: Scale Zebra back up (zaino recovers automatically)
+    # Phase 3: Scale Zebra back up
     - func: ScaleWorkload
       name: scaleUpZebra
       args:
@@ -70,7 +51,6 @@ actions:
   restore:
     inputArtifactNames:
     - zebraSnapshot
-    - zainoSnapshot
     phases:
     - func: RestoreCSISnapshot
       name: restoreZebra
@@ -80,27 +60,13 @@ actions:
         pvc: "{{ .Options.restoreZebraPvc }}"
         storageClass: topolvm-thin
         restoreSize: "{{ .Options.zebraSize }}"
-    - func: RestoreCSISnapshot
-      name: restoreZaino
-      args:
-        namespace: "{{ .Object.metadata.namespace }}"
-        name: "{{ .ArtifactsIn.zainoSnapshot.keyValue.name }}"
-        pvc: "{{ .Options.restoreZainoPvc }}"
-        storageClass: topolvm-thin
-        restoreSize: "{{ .Options.zainoSize }}"
 
   delete:
     inputArtifactNames:
     - zebraSnapshot
-    - zainoSnapshot
     phases:
     - func: DeleteCSISnapshot
       name: deleteZebraSnapshot
       args:
         namespace: "{{ .ArtifactsIn.zebraSnapshot.keyValue.namespace }}"
         name: "{{ .ArtifactsIn.zebraSnapshot.keyValue.name }}"
-    - func: DeleteCSISnapshot
-      name: deleteZainoSnapshot
-      args:
-        namespace: "{{ .ArtifactsIn.zainoSnapshot.keyValue.namespace }}"
-        name: "{{ .ArtifactsIn.zainoSnapshot.keyValue.name }}"
