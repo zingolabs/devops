@@ -328,7 +328,7 @@ Modeled on `platform/argo-workflows/events/eventsource.yaml` but for `issues`. R
 
 ```yaml
 # GitHub EventSource for zingolabs/zingo-mobile issue events.
-# Separate GitHub App from the zaino integration (see spec).
+# Separate, dedicated GitHub App (see spec).
 # Secrets github-app-mobile / github-webhook-secret-mobile are created by
 # scripts/create-mobile-github-app-secrets.sh.
 apiVersion: argoproj.io/v1alpha1
@@ -480,7 +480,7 @@ resources:
 
 - [ ] **Step 3: Write the minimal ServiceAccount `platform/signal-issuebot/events/serviceaccount.yaml`**
 
-The http trigger needs no workflow-submit RBAC (unlike the zaino sensor's `events-webhook-sa`), so a bare SA suffices.
+The http trigger needs no workflow-submit RBAC, so a bare SA suffices.
 
 ```yaml
 apiVersion: v1
@@ -516,7 +516,7 @@ git commit --no-gpg-sign -m "Add zingo-mobile UI-bug Sensor with Signal http tri
 
 - [ ] **Step 1: Fill EventSource FIXMEs**
 
-Edit `platform/signal-issuebot/events/eventsource.yaml`: set `appID`, `installationID` (Task 3), and the `url` public host. Determine the public URL by exposing the EventSource service via Tailscale Funnel/Ingress (follow the pattern used for the zaino EventSource; the service is `github-zingo-mobile-eventsource-svc` on port 13000). Example:
+Edit `platform/signal-issuebot/events/eventsource.yaml`: set `appID`, `installationID` (Task 3), and the `url` public host. Determine the public URL by exposing the EventSource service via Tailscale Funnel/Ingress (the service is `github-zingo-mobile-eventsource-svc` on port 13000). Example:
 ```yaml
         url: https://github-zingo-mobile-eventsource-svc.tail-XXXXX.ts.net/webhook/zingo-mobile
 ```

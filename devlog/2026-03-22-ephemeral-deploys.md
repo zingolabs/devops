@@ -45,7 +45,7 @@ No lock conflicts. Each instance has its own thin LV clone with its own filesyst
 
 `deploy-ephemeral` WorkflowTemplate:
 - ✅ Creates isolated namespace with ephemeral label
-- ✅ Clones snapshots cross-namespace (parallel for zebra + zaino)
+- ✅ Clones snapshots cross-namespace
 - ✅ Deploys zcash-stack via helm from git
 - ✅ Reports endpoints on completion
 - ❌ Hardcoded snapshot names (needs CLI for dynamic selection)
@@ -65,7 +65,7 @@ GitHub PR opened → Argo Events → deploy-ephemeral workflow
 
 ### 3. Test Execution Step
 After deploy, actually run something:
-- Wallet sync test against zaino
+- Wallet sync test
 - RPC compatibility checks
 - Integration test suite
 - Performance benchmarks
@@ -124,8 +124,6 @@ spec:
         value: ephemeral-test
       - name: zebra-snapshot
         value: zebra-testnet-data-zebra-testnet-0-snapshot-dqrkh
-      - name: zaino-snapshot
-        value: data-zaino-testnet-0-snapshot-ms8jh
 EOF
 
 # Cleanup

@@ -20,8 +20,7 @@ The cluster already runs two patterns this composes from:
   container. Currently fed by `alertmanager-webhook-signal` (Alertmanager-specific).
 - **Trigger half** — `platform/argo-workflows/events/` (`argo` ns): Argo Events
   GitHub EventSource → EventBus (`default`, 3-replica NATS JetStream) → Sensor with
-  payload filters → triggers. Currently wired for `zingolabs/zaino` `pull_request`
-  events driving deploy workflows.
+  payload filters → triggers.
 
 The new issue-bot is these two patterns re-pointed: a GitHub `issues` EventSource, a
 Sensor filtering for the "UI bug" label, and an HTTP trigger that sends to a
@@ -34,14 +33,14 @@ Sensor filtering for the "UI bug" label, and an HTTP trigger that sends to a
 | How is a "UI bug issue" identified? | Label **added post-open**: `action == labeled` + `label.name == "UI bug"`. Fires whenever the label is applied, including to pre-existing issues. |
 | Anon account credential isolation | **Dedicated signal-cli pod** — own Deployment, PVC, and SealedSecret. The anon identity never shares a pod or volume with the monitoring number. |
 | Notice → send delivery path | **Option A: direct HTTP trigger.** Sensor `http` trigger POSTs straight to signal-cli `/v2/send`. No new bridge service. |
-| GitHub App | **Separate app** dedicated to the mobile issue-bot. Cleaner separation from the zaino deploy app. |
+| GitHub App | **Separate app** dedicated to the mobile issue-bot. |
 | signal-cli pod namespace | **New `signal-issuebot` namespace** — isolates the anon identity from everything else. |
 | Event plumbing namespace | **`argo` ns, reusing the existing `default` EventBus.** The webhook/sensor is non-sensitive plumbing; reusing the EventBus avoids standing up a second NATS JetStream cluster for a single notification. |
 
 Rationale on the split: the only genuinely sensitive artifact is the anon Signal
 identity, which lives alone in `signal-issuebot`. The EventSource/Sensor, the GitHub
-App key, and the webhook secret are non-anonymous plumbing and live in `argo` beside
-the existing zaino integration. Cross-namespace send is a plain in-cluster hop:
+App key, and the webhook secret are non-anonymous plumbing and live in `argo`.
+Cross-namespace send is a plain in-cluster hop:
 `http://signal-cli.signal-issuebot.svc.cluster.local:8080`.
 
 ## Architecture
@@ -86,7 +85,7 @@ Resources match the existing pod (requests `cpu 10m` / `mem 256Mi`, limit `mem 5
 
 ### 2. `platform/signal-issuebot/events/` — EventSource + Sensor (deploy into `argo` ns)
 
-Kept in its own kustomize dir (separate concern from the zaino deploy sensor) but the
+Kept in its own kustomize dir but the
 resources target the `argo` namespace and the existing `default` EventBus. **Does not
 declare an EventBus** — it reuses the one already in `argo`.
 

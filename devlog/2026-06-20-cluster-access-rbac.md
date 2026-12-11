@@ -29,67 +29,33 @@ Exploring the Tailscale Kubernetes operator as a potential upgrade path — it c
 
 ---
 
-# 2026-06-20 — Metrics dashboards, crash forensics, and crash report dashboard
+# 2026-06-20 — Metrics dashboards and crash report dashboard
 
-## Metrics deployment
-
-Deployed `feature/rc-metrics-support` (commit 8f4c234) via `deploy-ephemeral` workflow. Zaino now exposes 8 Prometheus metrics on `:9998/metrics` — 3 gauges (chain tip, finalized height, target height), 3 counters (transactions, sapling outputs, orchard actions), 2 summaries (block build latency, block write latency).
+## Cleanup
 
 Cleaned up 4 old ephemeral deployments (bisect-1207, bisect-1214, trial-metrics, preview-hotpath) to free ~1.8 TiB of storage.
 
 ## New Grafana dashboards
 
-**Zcash Stack** (`zcash-stack`) — unified time-based operational dashboard for zebra + zaino. Info bar with version/peers/heights/sync gap, chain sync progress with combined zebra+zaino+tip lines, zebra RPC request rate and latency by method, zaino throughput (tx/s, shielded actions/s), block build/write latency percentiles.
-
-**Sync Profile** (`sync-profile`) — XY charts plotting metrics as a function of block height instead of time. Sync speed, TX throughput, shielded throughput (sapling vs orchard), block build latency (log10), RPC latency by method (log10). All as scatter plots (points, not lines — height can go backwards on reorg/rollback). Tables below latency charts showing current quantile values.
-
-## Crash investigation — LMDB assertion, not OOM
-
-Deployed two instances of PR 1263 (`preview-1263-8f4c234-2g` and `preview-1263-8f4c234-8g`). Initially assumed crashes were OOMKilled based on experience with `rc-metrics-4fa732f6` (which genuinely OOMs at 16Gi with 142 restarts).
-
-**Key finding**: the 1263 pods exit with code 139 (SIGSEGV), reason "Error" — not OOMKilled. The last log line before each crash is:
-
-```
-lmdb-sys-0.8.0/lmdb/libraries/liblmdb:5800: Assertion 'IS_BRANCH(mc->mc_pg[mc->mc_top])' failed in mdb_cursor_sibling()
-```
-
-This is an LMDB B-tree corruption — the C library calls `abort()` directly, bypassing Rust's logger. The assertion message goes to stderr, which containerd captures (visible via `kubectl logs --previous`), but it's not a structured JSON log line. Zaino has no Rust-level error handling for this path.
-
-The 8g namespace logs showed what appeared to be 3 concurrent write streams targeting different heights, which may be related to the corruption.
-
-**Both configs are identical** — same image, same `zaino.toml`, same env vars, same K8s limits (16Gi). The "2g"/"8g" naming was misleading; no actual RAM cap differentiation was applied.
-
-### Fleet-wide crash inventory
-
-| Namespace | Restarts | Reason | Exit Code |
-|---|---|---|---|
-| rc-metrics-4fa732f6 | 142 | OOMKilled | 137 |
-| preview-1238-1f06894 | 133 | OOMKilled | 137 |
-| preview-050-rc1 | 210 | Error | 1 |
-| preview-1263-8f4c234-2g | 2 | Error | 139 (SIGSEGV) |
-| preview-1263-8f4c234-8g | 4 | Error | 139 (SIGSEGV) |
-| preview-1242-b9adb68 | 0 | — | — |
-
-Three distinct failure modes: OOM (137), LMDB assertion (139), app error (1).
+**Zcash Stack** (`zcash-stack`) — time-based operational dashboard for zebra. Info bar with version/peers/height, chain sync progress, zebra RPC request rate and latency by method.
 
 ## Crash Report dashboard
 
 Built `crash-report` dashboard to make crash forensics self-service:
 
 - **Stats bar**: crash looping count, OOMKilled count, non-OOM error count, total restarts
-- **Fleet status table**: all zaino/zebra pods sorted by restart count, with termination reason, color-coded severity
+- **Fleet status table**: all zebra pods sorted by restart count, with termination reason, color-coded severity
 - **Restart timeline**: scatter plot of restart events over time per namespace/container
 - **Memory at termination**: container memory usage vs K8s limits — spikes before restarts indicate OOM pressure
 - **Loki crash logs**: filters for `assertion.*failed`, `panic`, `SIGSEGV`, `mdb_`, `OOM` — catches both structured and raw stderr
 - **Loki warning logs**: `WARN`-level structured lines (sync retry failures that precede crashes)
 
-Added restart annotation markers (red vertical lines) to zcash-stack (zaino + zebra) and sync-profile (zaino) dashboards.
+Added restart annotation markers (red vertical lines) to the zcash-stack dashboard.
 
 ## Insights
 
 - Kubernetes only stores `lastState` — earlier crash reasons are lost. This is why the crash report dashboard with Prometheus time-series is valuable: `kube_pod_container_status_restarts_total` preserves the restart count over time even though the reason for each individual restart isn't retained.
 - `kubectl logs --previous` captures stderr including raw C assertion messages, but these aren't queryable in structured log pipelines unless you grep for the raw text via Loki.
-- The LMDB assertion is an upstream zaino bug — the concurrent write streams visible in logs suggest a transaction/locking issue. Worth filing.
 
 ---
 
@@ -101,35 +67,13 @@ Golden-mainnet zebra-0 was stuck in `Init:0/1` for 45+ hours. Root cause: the To
 
 Fix: `sudo umount /mnt/zebra-seed-src` on tekau, kubelet retried and succeeded.
 
-## Zaino 0.4.1 incompatible with zebra 5.2.0
-
-Once zebra came up on 5.2.0, zaino crashed with:
-
-```
-ValidatorConnectionError(UnrecoverableError(BlockchainSourceError(
-  Unrecoverable("parse error: invalid consensus branch id"))))
-```
-
-Zaino 0.4.1 doesn't recognize a consensus branch ID introduced in zebra 5.2.0 (likely a new network upgrade). Pinned golden deployments to zebra 5.1.0 for now.
-
-## Built 0.4.1-no-tls-with-prometheus image
-
-The `0.4.1-no-tls` tag existed but there was no variant with prometheus metrics. Used the `build-zaino` Argo WorkflowTemplate to build from the `0.4.1` git tag with `CARGO_FEATURES=no_tls_with_prometheus`. The workflow auto-resolved the tag to `0.4.1-no-tls-with-prometheus` and pushed to Docker Hub.
-
-## Golden config brought to parity with ephemeral deployments
-
-Golden deployments were missing observability config that ephemeral deployments already had:
-- `ZAINOLOG_FORMAT=json` + `ZAINOLOG_COLOR=false` for structured Grafana-queryable logs
-- `RUST_LOG=zaino=trace` for full log coverage
-- `ZAINO_METRICS_ENDPOINT=0.0.0.0:9998` for Prometheus scraping
-- `OTEL_EXPORTER_OTLP_ENDPOINT=http://tempo.monitoring.svc:4317` for tracing
-
 ## Final golden versions
+
+Pinned golden deployments to zebra 5.1.0 for now.
 
 | Component | Image |
 |---|---|
 | zebra | `zfnd/zebra:5.1.0` |
-| zaino | `zingodevops/zaino:0.4.1-no-tls-with-prometheus` |
 
 ---
 
@@ -149,7 +93,7 @@ Tailscale Funnel exposes a service to the public internet via the Tailscale prox
 
 **Funnel ingress** (`values.yaml`) — added Tailscale Ingress alongside the existing `tailscale.com/expose` service annotation. The service annotation preserves tailnet-only admin access; the ingress adds public Funnel access. Updated `server.domain` and `root_url` to `grafana.vaquita-altair.ts.net` with HTTPS (Funnel terminates TLS).
 
-**Golden Deployments dashboard** (`dashboards/golden-status.yaml`) — new dashboard purpose-built for public sharing. Hardcodes `golden-mainnet` and `golden-testnet` namespaces (no template variables that could leak other namespace names). Panels: Zebra version, peers, Zebra height, Zaino height, chain tip, sync gap, sync progress timeseries, sync rate. Mirrored for both networks. Set `editable: false`, 30s refresh, 6h default window.
+**Golden Deployments dashboard** (`dashboards/golden-status.yaml`) — new dashboard purpose-built for public sharing. Hardcodes `golden-mainnet` and `golden-testnet` namespaces (no template variables that could leak other namespace names). Panels: Zebra version, peers, Zebra height, sync progress timeseries, sync rate. Mirrored for both networks. Set `editable: false`, 30s refresh, 6h default window.
 
 ## Verification
 
@@ -229,7 +173,7 @@ Key fact: an ArgoCD Application only owns the resources it *renders from its git
 - **prune** deletes objects removed from git *within that app's tracked set*
 - **untracked objects are never touched** — even in a namespace an ArgoCD app also uses
 
-Precedent already in the cluster: the entire ephemeral preview system is an imperative deployer (Argo **Workflows**, not ArgoCD) stamping zaino+zebra stacks into `preview-*` namespaces that **no def claims**. ArgoCD ignores them.
+Precedent already in the cluster: the entire ephemeral preview system is an imperative deployer (Argo **Workflows**, not ArgoCD) stamping zcash stacks into `preview-*` namespaces that **no def claims**. ArgoCD ignores them.
 
 **The rule:** point the imperative tool at namespace(s) **not matched by any `platform/defs/*.yaml` or `domain/defs/*.yaml`** entry → zero conflict. Modifying objects ArgoCD renders (or colliding on name/kind) is the only thing that triggers a selfHeal fight.
 

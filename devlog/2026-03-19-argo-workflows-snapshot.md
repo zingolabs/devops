@@ -4,7 +4,7 @@ Implementing automated snapshot workflow with metadata labeling using Argo Workf
 
 ## Starting State
 
-- Kanister: deployed with working blueprint for coordinated zebra+zaino snapshots
+- Kanister: deployed with working blueprint for zebra snapshots
 - TopoLVM: thinpool snapshots working
 - Missing: orchestration layer for metrics collection, snapshot triggering, and labeling
 
@@ -127,7 +127,6 @@ Workflow completed successfully:
 
 ```
 NAME                                                HEIGHT   VERSION   LATEST   TIMESTAMP
-data-zaino-testnet-0-snapshot-ms8jh                 854800   4.0.0     true     2026-03-19_214058Z
 zebra-testnet-data-zebra-testnet-0-snapshot-dqrkh   854800   4.0.0     true     2026-03-19_214058Z
 ```
 

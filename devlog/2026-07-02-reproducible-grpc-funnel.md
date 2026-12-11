@@ -14,9 +14,9 @@ The instinct was "bake it into the chart." Rejected, for three reasons:
    the manifests may as well live somewhere clean the workflow drives.
 2. **zcash-stack is the shared production app chart.** Bolting an experimental,
    public + unauthenticated egress path into it adds surface area for every
-   consumer and locks it to `zaino.*`.
+   consumer and locks it to one service.
 3. **The pattern is service-agnostic** — "TLS-terminating gRPC funnel for any
-   h2c backend." `grpc_pass` to any host:port. Undersold as `zaino.publicFunnel`.
+   h2c backend." `grpc_pass` to any host:port.
 
 ⇒ New standalone helm chart `platform/grpc-funnel/`, driven by a
 `deploy-ephemeral` param `expose-public: true`.
@@ -80,8 +80,6 @@ Committed to `main` (`9e94d14`), ArgoCD synced the WorkflowTemplate, then:
 argo submit --from workflowtemplate/deploy-ephemeral \
   -p namespace=rc7-ephemeral-29e8d4c \
   -p ref=29e8d4ca262e78955ec807bdbc69e62b40a5912f \
-  -p use-zaino-cache=false \
-  -p zaino-env=ZAINO_EPHEMERAL_FINALISED_STATE=true \
   -p tailscale=true -p expose-public=true
 ```
 

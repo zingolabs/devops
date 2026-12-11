@@ -2,7 +2,7 @@
 
 ## Summary
 
-Added kube-prometheus-stack and loki-stack to zingo-infra cluster. Defined vision for unified zcash stack observability. Identified gap: no request tracing in zaino.
+Added kube-prometheus-stack and loki-stack to zingo-infra cluster. Defined vision for unified zcash stack observability.
 
 ## Key Achievements
 
@@ -58,19 +58,19 @@ grafana:
 
 ### The Goal
 
-Unified observability across: **Zebra (validator) → Zaino (indexer) → Wallets (clients)**
+Unified observability across: **Zebra (validator) → Indexer → Wallets (clients)**
 
 When something goes wrong, be able to correlate across all three:
 - What was zebra's state at that moment?
-- What was zaino doing?
+- What was the indexer doing?
 - What did the wallet see?
 
 ### Desired Capabilities
 
-1. **Correlated timeline view** - zebra block height, zaino sync height, wallet requests on same time axis
+1. **Correlated timeline view** - zebra block height, indexer sync height, wallet requests on same time axis
 2. **Sync speed analysis** - `rate(sync_height[5m])` graphed over height ranges
 3. **Latency correlation** - trace slowness to root cause (zebra behind? network? compute?)
-4. **Error correlation** - wallet error → zaino logs → zebra state
+4. **Error correlation** - wallet error → indexer logs → zebra state
 5. **Request tracing** - follow individual wallet request through entire stack
 
 ### Proposed Metrics Standard
@@ -78,44 +78,15 @@ When something goes wrong, be able to correlate across all three:
 | Component | Metrics | Labels |
 |-----------|---------|--------|
 | Zebra | sync_height, peer_count, block_time, mempool_size | instance, network, version |
-| Zaino | sync_height, grpc_latency, cache_hits, connections | instance, network, version |
-| Wallet | requests_sent, response_latency, sync_progress, errors | wallet_id, connected_zaino, version |
+| Indexer | sync_height, grpc_latency, cache_hits, connections | instance, network, version |
+| Wallet | requests_sent, response_latency, sync_progress, errors | wallet_id, connected_indexer, version |
 
 ### Current State
 
 | Component | Metrics | Logs | Tracing |
 |-----------|---------|------|---------|
 | Zebra | ✅ `/metrics` endpoint | ✅ stdout | ❌ none |
-| Zaino | ❌ coming soon | ✅ stdout | ❌ none |
 | Wallets | ❌ none | varies | ❌ none |
-
-## Open Question: Request Tracing in Zaino
-
-**Problem:** When an external tester reports "zaino isn't responding correctly," how do we trace their specific request through the system?
-
-Currently impossible - no correlation between:
-- Wallet's outgoing request
-- Zaino's processing
-- Zebra queries zaino made
-
-**Options to explore:**
-
-1. **Correlation IDs** - generate request ID at zaino gRPC edge, propagate through all log messages
-   - Minimal: just logs with consistent request_id field
-   - Allows grep-based debugging
-
-2. **OpenTelemetry integration** - distributed tracing with spans
-   - Industry standard
-   - Visual trace waterfall
-   - Higher implementation cost
-
-3. **Structured logging baseline** - consistent JSON logs with request context
-   - Foundation for either approach
-   - Enables log aggregation queries
-
-**Recommendation:** Start with correlation IDs in structured logs. Can upgrade to OTEL later if needed.
-
-This needs design work - adding to zaino-design as open question.
 
 ## Files Changed
 
@@ -131,6 +102,5 @@ This needs design work - adding to zaino-design as open question.
 ## Next Steps
 
 1. **ServiceMonitor for Zebra** - get zebra metrics into Prometheus
-2. **Custom dashboard** - unified view of zebra + zaino + (future) wallet metrics
-3. **Design request tracing for zaino** - open question in zaino-design
-4. **Sync speed dashboard** - historical analysis of sync performance across height ranges
+2. **Custom dashboard** - unified view of zebra + (future) wallet metrics
+3. **Sync speed dashboard** - historical analysis of sync performance across height ranges
