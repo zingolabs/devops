@@ -7,7 +7,7 @@ zebra:
   testnet: true
   replicas: 1
   image:
-    tag: "7.0.0"
+    tag: "8.0.0-rc.1"
     hash: ""
   storageClassName: topolvm-thin
   volumes:
