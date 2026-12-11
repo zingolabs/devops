@@ -20,35 +20,7 @@ zebra:
     memory: 8Gi
 
 zaino:
-  enabled: true
-  name: zaino
-  replicas: 1
-  rpcService: zebra
-  service:
-    type: ClusterIP
-    port: 8137
-    annotations:
-      tailscale.com/expose: "true"
-  storageClassName: topolvm-thin
-  image:
-    repository: zingodevops/zaino
-    tag: 0.9.0-no-tls
-    hash: ""
-    pullPolicy: IfNotPresent
-  config:
-    dbSize: 96
-  logging:
-    format: json
-    color: "false"
-    level: "zaino=trace"
-  volumes:
-    data:
-      size: 100Gi
-  requests:
-    cpu: 1
-    memory: 2Gi
-  limits:
-    memory: 16Gi
+  enabled: false
 
 lightwalletd:
   enabled: false
