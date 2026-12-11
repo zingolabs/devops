@@ -1,15 +1,15 @@
 # Build Zebra Image
 # Builds zebrad from any git ref of any zebra repository using BuildKit
-# (rootless) and pushes it to a registry — the zebra counterpart of
-# build-zaino, so a deploy or a bench can run a validator that is not a
-# published zfnd/zebra tag: a fork branch, a release candidate, a commit.
+# (rootless) and pushes it to a registry, so a deploy or a bench can run a
+# validator that is not a published zfnd/zebra tag: a fork branch, a release
+# candidate, a commit.
 #
 # Uses zebra's own docker/Dockerfile (`runtime` target), so the image is the
 # same shape as the official one and the chart runs it unchanged. Cargo and
 # layer caches persist on the buildkit-cache PVC across runs.
 #
-# Prerequisites: the same as build-zaino (docker-registry-creds secret and the
-# buildkit-cache PVC in the argo namespace).
+# Prerequisites: docker-registry-creds secret and the buildkit-cache PVC in the
+# argo namespace.
 #
 # Usage:
 #   argo submit --from workflowtemplate/build-zebra -n argo \

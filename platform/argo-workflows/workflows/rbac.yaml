@@ -46,7 +46,7 @@ rules:
   - apiGroups: ["apps"]
     resources: ["statefulsets", "deployments"]
     verbs: ["*"]
-  # Batch jobs (for bench-zaino workflow)
+  # Batch jobs (wallet-sync, wallet-payment)
   - apiGroups: ["batch"]
     resources: ["jobs"]
     verbs: ["create", "get", "list", "watch", "delete"]

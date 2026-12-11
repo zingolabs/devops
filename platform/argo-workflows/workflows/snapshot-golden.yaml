@@ -1,12 +1,12 @@
 # Golden Snapshot Workflow
-# Creates a coordinated snapshot of zebra + zaino with metadata
+# Creates a snapshot of zebra with metadata
 #
 # Steps:
 # 1. Query zebra metrics for height and version
 # 2. Create Kanister ActionSet (quiesce → snapshot → resume)
 # 3. Wait for ActionSet to complete
 # 4. Unset 'latest' label from previous snapshots
-# 5. Label new VolumeSnapshots with metadata
+# 5. Label new VolumeSnapshot with metadata
 #
 # Label semantics:
 #   source=golden     - snapshot from golden (stable) deploy
@@ -37,8 +37,6 @@ spec:
         value: zebra
       - name: zebra-pvc
         value: zebra-data-zebra-0
-      - name: zaino-pvc
-        value: data-zaino-0
       - name: namespace
         value: golden-mainnet
 
@@ -67,8 +65,6 @@ spec:
                   value: "{{steps.get-metrics.outputs.parameters.version}}"
                 - name: zebra-snapshot
                   value: "{{steps.create-snapshot.outputs.parameters.zebra-snapshot}}"
-                - name: zaino-snapshot
-                  value: "{{steps.create-snapshot.outputs.parameters.zaino-snapshot}}"
 
     - name: query-zebra-metrics
       container:
@@ -121,7 +117,6 @@ spec:
                   namespace: {{workflow.parameters.namespace}}
                 options:
                   zebraPvc: {{workflow.parameters.zebra-pvc}}
-                  zainoPvc: {{workflow.parameters.zaino-pvc}}
                   network: {{workflow.parameters.network}}
         successCondition: status.state == complete
         failureCondition: status.state == failed
@@ -130,9 +125,6 @@ spec:
           - name: zebra-snapshot
             valueFrom:
               jsonPath: '{.status.actions[0].artifacts.zebraSnapshot.keyValue.name}'
-          - name: zaino-snapshot
-            valueFrom:
-              jsonPath: '{.status.actions[0].artifacts.zainoSnapshot.keyValue.name}'
 
     - name: unset-latest-label
       container:
@@ -155,7 +147,6 @@ spec:
           - name: height
           - name: version
           - name: zebra-snapshot
-          - name: zaino-snapshot
       container:
         image: bitnami/kubectl:latest
         command: [sh, -c]
@@ -177,16 +168,4 @@ spec:
               zcash-stack/timestamp=$TIMESTAMP \
               --overwrite
 
-            echo "Labeling zaino snapshot: {{inputs.parameters.zaino-snapshot}}"
-            kubectl label volumesnapshot -n {{workflow.parameters.namespace}} \
-              {{inputs.parameters.zaino-snapshot}} \
-              zcash-stack/app=zaino \
-              zcash-stack/network={{workflow.parameters.network}} \
-              zcash-stack/source=golden \
-              zcash-stack/latest=true \
-              zcash-stack/height={{inputs.parameters.height}} \
-              zcash-stack/zebra-version={{inputs.parameters.version}} \
-              zcash-stack/timestamp=$TIMESTAMP \
-              --overwrite
-
-            echo "Done. Snapshots labeled as latest golden at height {{inputs.parameters.height}}"
+            echo "Done. Snapshot labeled as latest golden at height {{inputs.parameters.height}}"
