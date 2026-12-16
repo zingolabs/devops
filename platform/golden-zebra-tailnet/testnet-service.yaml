@@ -1,0 +1,21 @@
+# Golden testnet zebra RPC on the tailnet: upstream for off-cluster testnet zingod (zingolabs/zaino-prod)
+#
+# - zebra RPC = no cookie auth (chart-hardcoded) → tailnet ACL = only access control
+# - own namespace (app's destination = golden-mainnet: this Service names golden-testnet itself)
+apiVersion: v1
+kind: Service
+metadata:
+  name: zebra-tailnet
+  namespace: golden-testnet
+  annotations:
+    tailscale.com/expose: "true"
+    tailscale.com/hostname: golden-testnet-zebra
+spec:
+  type: ClusterIP
+  selector:
+    app: zebra
+  ports:
+    - name: rpc
+      port: 18232
+      targetPort: 18232
+      protocol: TCP
