@@ -3,4 +3,5 @@ kind: Kustomization
 
 resources:
   - service.yaml
+  - testnet-service.yaml
   - p2p.yaml
